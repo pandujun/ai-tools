@@ -18,4 +18,3 @@
    - `PULL_REQUEST_TEMPLATE.md`（根目录）→ Gitee 或 GitHub
 2. 两者结合仍不能确认为 github / gitee → **环境不明**，明确告知用户"已检测到私服特征，本 skill 停止"，等用户确认后再继续。
 
-守卫脚本 `scripts/check_remote.py` 会阻止私服下的 push 操作。

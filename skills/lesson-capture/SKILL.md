@@ -15,7 +15,7 @@ version: 2.1.0
 
 **与 init-project 骨架的衔接**：本 skill 只负责「错题本 → 台账条目」这一段（记录、计数、筛候选、出方案、待人拍板）。台账的编号规则、frontmatter 契约、状态三态（judgment / mechanized / retired）、退役阈值与人工 retro，一律以骨架 `lessons/README.md`、`docs/memory-map.md`、`docs/runbooks/lessons-retro.md` 为准。需要进硬规则的，走 `AGENTS.md` 的「已提升的硬规则」节（同一模式 ≥3 次且无法机械化才提升，登记 `since` 与 `source`）。
 
-**路径基准**：本 skill 的 `scripts/` 与 `references/` 是**相对本 skill 根目录**的——按宿主解析的 base directory 拼（例如项目内的 `skills/lesson-capture/scripts/mistake_review.py`，或宿主加载目录下的同名片）；正文里的 `lessons/`、`AGENTS.md`、`MEMORY.md`、`docs/` 一律相对**项目根**（`git rev-parse --show-toplevel` 的输出）。两类路径不要混用，否则照抄命令会找不到脚本。本 skill 自带三个脚本：`scripts/mistake_review.py`（每日复盘）、`scripts/guard_target.py`（落盘目标硬防护）、`scripts/check_remote.py`（私服守卫）；骨架的 `scripts/check_ledger_schema.py`、`scripts/validate_assets.py` 属**项目根**，调用时前缀项目根。
+**路径基准**：本 skill 的 `scripts/` 与 `references/` 是**相对本 skill 根目录**的——按宿主解析的 base directory 拼（例如项目内的 `skills/lesson-capture/scripts/mistake_review.py`，或宿主加载目录下的同名片）；正文里的 `lessons/`、`AGENTS.md`、`MEMORY.md`、`docs/` 一律相对**项目根**（`git rev-parse --show-toplevel` 的输出）。两类路径不要混用，否则照抄命令会找不到脚本。本 skill 自带两个脚本：`scripts/mistake_review.py`（每日复盘）、`scripts/guard_target.py`（落盘目标硬防护）；骨架的 `scripts/check_ledger_schema.py`、`scripts/validate_assets.py` 属**项目根**，调用时前缀项目根。
 
 ## 错题本生命周期
 
@@ -260,4 +260,4 @@ seen 按天计，不按次数计：同一天犯 5 次只记 1 天，**seen 天�
 - 写/改 `lessons/MISTAKES.md`、`lessons/L-<NNNN>.md`、项目 `AGENTS.md` 的「已提升的硬规则」是本地文件操作,照常进行（已在本地白名单内）。
 - 项目 `AGENTS.md`：**落笔前先拿人确认**（分流要求：通用资产不自动改），落笔本身属本地文件操作，故同样列入本地白名单。
 - 全局 全局约定文件：同样**须经人确认后**才落笔，且正文须去工具化 / 去项目化。
-- 禁止 `git commit`、`git push`、`git push --tags`。记录只落在工作区文件里，由人 review 后自行提交（守卫脚本 `scripts/check_remote.py`）。
+- 禁止 `git commit`、`git push`、`git push --tags`。记录只落在工作区文件里，由人 review 后自行提交（按全局与项目 `AGENTS.md`「不擅自 commit / push，改动留在工作区」红线执行）。

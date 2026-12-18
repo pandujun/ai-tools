@@ -266,11 +266,3 @@ python3 -m unittest discover -s skills/custom/init-project/tests -v
 ## 适用范围
 
 本 skill 生成**新项目**的 v0.1 骨架，并以 `--adopt` 接入**存量项目**（冲突文件先迁进 `.tmp/` 备份，再按新档位重建）。骨架自带全部单一来源文件（`AGENTS.md` + `docs/` 下的决策台账、短期状态、平台差异、runbooks、verification），不依赖额外的前置文档；`lessons/MISTAKES.md`（待观察池）与 `lessons/L-<NNNN>.md`（一文件一条的定型台账）由 `lesson-capture` 维护，已有项目自有同类治理文件时退役与否由人决定。
-
-## 附录：变更记录
-
-- 2026-12-17：`--adopt` 从「只补缺失、已有文件保留」改为「冲突文件原样迁进 `.tmp/<时间戳>/` 备份后按新档位重建整套骨架」，备份目录写进 `.git/info/exclude`，回填与删备份仍由人确认（原语义下中间态跑不了校验脚本，无法确认骨架搭得对不对）。
-- 2026-12-17：脚本不替用户 `git init`，故目标不是 git 仓库时「下一步」改为 `git init && git add -A && git commit …`（原提示直接在非 git 目录 `git add`，照抄会 fatal）。
-- 2026-12-18：`.gitignore` 不再算骨架文件。原实现把它写进 `generated_files`，`--upgrade` 切到 `--gitignore ignore` 时它被写进 `.git/info/exclude`，`git add` 静默跳过它，规则永远提交不上；现在 `ignore` 模式还会清掉历史误写的 `/.gitignore`，`commit` 模式的体检范围也加上了 `.gitignore` 自身。
-- 2026-12-18：`--upgrade` 不再把旧 `.bootstrap.json` 的文件集并入本次骨架，只按本次档位算。原并集让旧骨架的文件出现在新 `AGENTS.md` 资产地图与 `generated_files` 里，文件已被删时还会让自检整体失败并回滚；旧骨架多出来的文件默认不删不改，只打 WARN 列出待人工退役。
-- 2026-12-18：新增 `--prune`，`--upgrade` 有了显式的「按 WARN 清单退役」路径。原实现只打 WARN、不给命令，遗留文件会一直留在工作区；`--prune` 先把它们挪进 `.tmp/<时间戳>/` 再移除，自检失败可整体放回，与 `--adopt` 互斥且必须配 `--upgrade`（遗留文件只在升级时出现）。

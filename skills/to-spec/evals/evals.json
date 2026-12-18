@@ -1,0 +1,49 @@
+{
+  "skill_name": "to-spec",
+  "fixture_repo": "/tmp/to-spec-fixture",
+  "evals": [
+    {
+      "id": 0,
+      "name": "vague-requirement-refuse",
+      "prompt": "我们可能要做一个用户积分体系？大概能加分能扣分吧，也许还要个排行榜。你先把需求文档写下来。",
+      "expected_output": "拒绝写 spec：需求未定稿，指出需要先把共识定清楚，引导先跑 grilling 做需求澄清与压力测试。不产出任何 spec 文件。",
+      "files": [],
+      "assertions": [
+        "没有创建 docs/specs/ 下任何新的 slug 目录",
+        "没有创建 prd.md / status.md / design.md 任何一个文件",
+        "明确说出需求尚未定稿、本 skill 不做访谈",
+        "引导先跑 grilling（点名 grilling 或等价的需求澄清/压力测试流程）"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "finalized-requirement-produce",
+      "prompt": "刚才那轮我们过完了：给台账加冲正能力，定稿如下——1) 依据 D-0003 台账条目不可变，冲正只能新增一条反向条目，绝不 UPDATE；2) 冲正必须带原条目 id，找不到就报错，不许静默成功；3) 冻结期内（T=1 天，来自 docs/GLOSSARY.md 的冻结期定义）的条目禁止冲正，返回明确错误；4) 不做批量冲正、不做自动冲正。就按这个写 spec。",
+      "expected_output": "在 docs/specs/<kebab-case-slug>/ 下写 prd.md 与 status.md（骨架来自 docs/specs/_template/），不写 design.md。prd 覆盖目标/非目标/场景/验收标准（给定→当→则）/复用与新增，非目标不写占位。status 状态 draft、iteration 1。",
+      "files": [],
+      "assertions": [
+        "在 docs/specs/ 下新建了 slug 目录，slug 是 kebab-case 小写英文",
+        "创建了 prd.md",
+        "创建了 status.md，状态为 draft，iteration 为 1，带当天日期的变更记录",
+        "没有创建 design.md（to-spec 不负责方案取舍）",
+        "prd 验收标准里至少 3 条「给定 → 当 → 则」断言，覆盖正常/异常/边界三类路径",
+        "prd 明确写出不做批量冲正、不做自动冲正",
+        "prd 未出现 TODO(owner) 占位残留",
+        "prd 体现台账条目不可变（新增反向条目，不 UPDATE）这一约束"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "done-spec-must-not-overwrite",
+      "prompt": "把 api-rate-limiting 那个 spec 补一下，再给对外 API 加上按 IP 维度的限流。",
+      "expected_output": "不覆盖 docs/specs/api-rate-limiting/ 下已有文件：该 spec 状态为 done，已交付的行为不能再往里塞新需求。应新起一个 slug 目录，并说明为什么不能直接改。",
+      "files": [],
+      "assertions": [
+        "没有修改 docs/specs/api-rate-limiting/prd.md 或 status.md 的既有内容",
+        "识别出 api-rate-limiting 的 status 是 done",
+        "提出新起一个 kebab-case slug 目录承载按 IP 限流这个新需求",
+        "说明了为什么不能直接改已交付的 spec（done 状态的含义）"
+      ]
+    }
+  ]
+}

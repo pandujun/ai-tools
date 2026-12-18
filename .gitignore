@@ -1,2 +1,6 @@
 /.idea/
 /skills/*-workspace/
+
+# 不锚定：skills/*/scripts、skills/*/tests 下的字节码缓存也要拦住；
+# .git/info/exclude 里的 /__pycache__/ 只匹配仓库根，够不着子目录
+__pycache__/

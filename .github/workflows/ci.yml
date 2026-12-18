@@ -5,26 +5,12 @@ on:
   pull_request:
 
 jobs:
-  guard:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.10"
-      - name: validate_assets
-        run: python scripts/validate_assets.py
-      - name: check_ledger_schema
-        run: python scripts/check_ledger_schema.py
-      - name: check_contracts
-        run: python scripts/check_contracts.py
-      - name: run_eval_smoke
-        run: python scripts/run_eval_smoke.py
-
+  # 本仓库骨架文件（含 scripts/ 下的门禁脚本）按 init-project 的 ignore 模式留在本地叠加层，
+  # 不进版本库，CI 里跑不到；门禁在本地执行，见 docs/verification.md。
   secret-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: gitleaks

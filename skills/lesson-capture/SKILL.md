@@ -1,7 +1,7 @@
 ---
 name: lesson-capture
-description: 在返工、事故、PR 被退回、门禁失败、发版重试或发现同类错误重复出现之后使用。维护错题本 `lessons/MISTAKES.md`（首尾自查记录 + seen 计数），把反复出现（seen ≥3）的问题经人拍板升格为骨架台账 `lessons/L-<NNNN>.md`，并按「问题归属分流」把跨项目通用原则落全局 `~/.dsh/AGENTS.md` 或对应跨项目 skill、项目特定规范落项目 `AGENTS.md`。
-version: 2.0.0
+description: 在返工、事故、PR 被退回、门禁失败、发版重试或发现同类错误重复出现之后使用。维护错题本 `lessons/MISTAKES.md`（首尾自查记录 + seen 计数），把反复出现（seen ≥3）的问题经人拍板升格为骨架台账 `lessons/L-<NNNN>.md`，并按「问题归属分流」把跨项目通用原则落全局 `~/.dsh/AGENTS.md` 或对应跨项目 skill、项目特定规范落项目 `AGENTS.md`。用户说「复盘」「收尾自查」「记一下错题本」「每日复盘」「又犯上次的错了」「这个坑再踩一遍」，或直接描述了编译失败 / 门禁红 / 同类问题重复出现，都要 load 本 skill——即使用户没明说这是复盘，只要出现返工或同类错误复现，也先 load 再动手；纯问答、闲聊、只回答不改动代码的任务不触发。
+version: 2.1.0
 ---
 
 # 教训沉淀
@@ -12,6 +12,8 @@ version: 2.0.0
 - `lessons/L-<NNNN>.md`（教训台账）：**已定型**。错题本条目被人拍板升格后的归宿，一文件一条，四位编号从 `L-0001` 起。字段契约与校验由骨架提供（`lessons/README.md` + `python3 scripts/check_ledger_schema.py`），本 skill 不复述、不另设文件。
 
 **与 init-project 骨架的衔接**：本 skill 只负责「错题本 → 台账条目」这一段（记录、计数、筛候选、出方案、待人拍板）。台账的编号规则、frontmatter 契约、状态三态（judgment / mechanized / retired）、退役阈值与人工 retro，一律以骨架 `lessons/README.md`、`docs/memory-map.md`、`docs/runbooks/lessons-retro.md` 为准。需要进硬规则的，走 `AGENTS.md` 的「已提升的硬规则」节（同一模式 ≥3 次且无法机械化才提升，登记 `since` 与 `source`）。
+
+**路径基准**：本 skill 的 `scripts/` 与 `references/` 是**相对本 skill 根目录**的——按宿主解析的 base directory 拼（例如 `skills/lesson-capture/scripts/mistake_review.py` 或 `~/.dsh/skills/lesson-capture/scripts/mistake_review.py`）；正文里的 `lessons/`、`AGENTS.md`、`MEMORY.md`、`docs/` 一律相对**项目根**（`git rev-parse --show-toplevel` 的输出）。两类路径不要混用，否则照抄命令会找不到脚本。本 skill 自带的脚本只有两个：`scripts/mistake_review.py`（每日复盘）与 `scripts/check_remote.py`（私服守卫）；骨架的 `scripts/check_ledger_schema.py`、`scripts/validate_assets.py` 属**项目根**，调用时前缀项目根。
 
 ## 错题本生命周期
 
@@ -104,7 +106,7 @@ version: 2.0.0
 1. 用户显式给了落盘路径 → 用该路径。
 2. `git rev-parse --show-toplevel` 有输出 → 用该输出。
 3. 无 git 时，从当前文件向上找最近一个含 `AGENTS.md` 或 `pom.xml` / `build.gradle` / `package.json` 的目录。
-4. 以上都取不到 → 停下来问用户，**不要用 cwd 兜底**。
+4. 以上都取不到 → 停下来问用户，**不要退而用 cwd 兜底**：cwd 可能是任意临时目录，写进去的错题本之后再也找不回来。
 
 判定自查：`git rev-parse --show-toplevel` 的输出必须与准备写入的目录一致；不一致即定位错了。
 
@@ -112,9 +114,18 @@ version: 2.0.0
 
 目标目录确定后先判定：目标路径是否落在 skill 加载目录内——即任一路径段属于 `~/.dsh/skills`、`~/.dsh/skills.custom`、`~/.agents/skills`，或落在某个 skill 自身目录（父目录名为 `skills` 且同级含 `SKILL.md`）。**命中即停止、不创建**，报错提示换到真正的项目根。
 
-自查命令：`echo <目标路径> | grep -E '(^|/)skills\.custom/|/(skills)/lesson-capture/'` 有输出，或 `test -f <目标目录>/SKILL.md` 成立，即命中。
+自查命令（三条都成立才算命中，任一条命中即停）：
 
-错题本是项目级数据，写进运行时 skill 加载目录会污染 skill 环境。注意：项目内的 `skills/` 目录（如本 skill 所在处）是**源码资产**，与运行时加载目录不同——因此判定必须精确到「路径段是 skills 且其父级是运行时目录」，不要把所有名为 `skills/` 的目录一刀切拒绝。
+```bash
+case "<目标路径>" in
+  "$HOME"/.dsh/skills/*|"\$HOME"/.dsh/skills.custom/*|"$HOME"/.agents/skills/*) echo HIT-运行时目录 ;;
+esac
+test -f "<目标目录>/SKILL.md" && echo HIT-skill自身目录
+```
+
+第二条覆盖「落在某个 skill 自身目录」的情形：目标目录含 `SKILL.md` 说明它就是 skill 目录。
+
+错题本是项目级数据，写进运行时 skill 加载目录会污染 skill 环境。注意：项目内的 `skills/` 目录（如本 skill 所在处）是**源码资产**，与运行时加载目录不同——因此判定按「是否落在运行时目录内」而不是「路径里有没有 skills 字样」——否则一个正常项目的 `skills/` 源码目录也会被判命中，导致 skill 在真实项目里永远无法落盘。
 
 ### 第三步：在项目根创建 lessons/MISTAKES.md
 
@@ -186,7 +197,7 @@ seen 按天计，不按次数计：同一天犯 5 次只记 1 天，**seen 天�
 
 执行 `python3 scripts/mistake_review.py lessons/MISTAKES.md`，它列出清单，至少应覆盖：
 
-1. **待升格候选**（seen ≥3 且规则可判定）：脚本会直接给出下一个可用台账编号与目标路径（`lessons/L-<NNNN>.md`）。对每个候选，AI 出**具体整改方案**（改哪、怎么防复发），但**必须人拍板后才执行**，AI 不得自行升格。加 `--stub` 可打印该条目的 frontmatter + 正文模板。
+1. **待升格候选**（seen ≥3 且规则可判定）：脚本会直接给出下一个可用台账编号与目标路径（`lessons/L-<NNNN>.md`）。对每个候选，AI 出**具体整改方案**（改哪、怎么防复发），但**升格本身要人拍板**——台账是人可读的长期契约，AI 自行落笔会让「这条教训真的成立」失去一个确认环节。加 `--stub` 可打印该条目的 frontmatter + 正文模板。
 2. **天数够但规则不可判定**：脚本会单独标出（含历史条目规则退化或写法不合格），先改写规则字段再入候选。
 3. **可归档**（末次 ≥30 天未复现）：移入 `lessons/MISTAKES.md` 的「已消退」段，**保留不删**——万一复发还有据可查。
 
@@ -204,13 +215,15 @@ seen 按天计，不按次数计：同一天犯 5 次只记 1 天，**seen 天�
 
 字段契约与状态三态一律以骨架 `lessons/README.md` 为准，这里只给落笔口径：
 
-- `id` / `title` / `status` / `created` / `last_seen` 必填，`status` 首建写 `judgment`（靠人判断）。
+- `id` / `title` / `status` / `created` / `last_seen` 这五个字段缺一个就会被门禁判为 ERROR（见骨架 `lessons/README.md`），所以照抄上面五项；`status` 首建写 `judgment`（靠人判断）。
 - `enforced_by`：本次只靠人判断则写 `null`；只有确实存在会拦它的脚本 / CI job 才写路径并填 `status: mechanized`——该字段只保证路径存在，写之前先确认该脚本真的会拦。
 - 正文三段：现象（可观测的报错或表现）、根因（一句话）、怎么避免（可执行的检查动作）。
-- **append-only**：不预生成占位文件；已有条目一条不动，不改正文历史，只改 frontmatter 状态。
+- **append-only**：不要预生成 `L-0001.md` 这类占位文件——拍板者看到它，会误以为已经有一条教训存在，后续编号还会被它占住。已有条目一条不动，不改正文历史，只改 frontmatter 状态。
 - `lessons/MISTAKES.md` 的原条目**不物理删除**，保留在位（或移入「已消退」），作为来源追溯。
 
-落笔后立即跑骨架门禁确认契约：`python3 scripts/check_ledger_schema.py` 应返回 0（`judgment` + `enforced_by: null` 会有 WARN，属正常）。
+完整 frontmatter + 正文样例（含可选的 `scope` / `source` 字段）见 [references/routing-examples.md](references/routing-examples.md) 示例 8，照抄那份即可，别在这里另写一份。
+
+落笔后立即跑骨架门禁确认契约：`python3 <项目根>/scripts/check_ledger_schema.py` 应返回 0（`judgment` + `enforced_by: null` 会有 WARN，属正常）。
 
 ## Pitfalls（常见误用）
 
@@ -233,16 +246,17 @@ seen 按天计，不按次数计：同一天犯 5 次只记 1 天，**seen 天�
 
 1. `python3 scripts/mistake_review.py lessons/MISTAKES.md` 能解析到条目，且解析条数等于 `grep -c '^### M-' lessons/MISTAKES.md`。
 2. 编号与顺序自查：`grep -o '^### M-[0-9]*' lessons/MISTAKES.md | sort | uniq -d` 无输出（无重复编号）；`grep -n '^### M-' lessons/MISTAKES.md` 在未消退段内自上而下递减。
-3. 本轮新建台账条目（如有）：`python3 scripts/check_ledger_schema.py` 返回 0；编号唯一——`ls lessons/L-*.md` 中无同号文件。
+3. 本轮新建台账条目（如有）：`python3 <项目根>/scripts/check_ledger_schema.py` 返回 0；编号唯一——`ls lessons/L-*.md` 中无同号文件。
 4. 同事实去重：`grep -rn '<该事实关键词>' AGENTS.md MEMORY.md lessons/` —— 只应有一处完整细则，其余为一行指针。
 5. 落盘位置自查：`test ! -e ~/.dsh/skills/lessons/MISTAKES.md && test ! -e ~/.dsh/skills/MISTAKES.md && echo ok`，且 `lessons/MISTAKES.md` 位于 `git rev-parse --show-toplevel` 输出目录下。
 6. 通用资产未擅自改动：全局 `AGENTS.md` / 跨项目 skill / 项目 `AGENTS.md` 若无用户确认，本轮只应有落点建议，无改动；也不得 `git commit` / `git push`。
+7. 脚本自身行为：`python3 <本 skill 根>/tests/test_mistake_review.py` 全绿——它锁住 seen 去重、下一个台账编号、规则可判定性与退出码口径，改 `scripts/mistake_review.py` 后必须跑。
 
 ## 私服环境
 
-按 [references/private-env.md](references/private-env.md) 判定环境。私服下:
+**开工前先查 remote 指向**（`git remote get-url origin`）：remote 明显指向 github / gitee 时按正常流程走；指向内网或非 github·gitee 域名时，再读 [references/private-env.md](references/private-env.md) 做二次探查与降级。私服下:
 
 - 写/改 `lessons/MISTAKES.md`、`lessons/L-<NNNN>.md`、项目 `AGENTS.md` 的「已提升的硬规则」是本地文件操作,照常进行（已在本地白名单内）。
-- 项目 `AGENTS.md`：**须经人确认后**才由 AI 落笔（分流要求），落笔属本地文件操作，故同样列入本地白名单；未获确认前 AI 不写。
+- 项目 `AGENTS.md`：**落笔前先拿人确认**（分流要求：通用资产不自动改），落笔本身属本地文件操作，故同样列入本地白名单。
 - 全局 `~/.dsh/AGENTS.md`：同样**须经人确认后**才落笔，且正文须去工具化 / 去项目化。
 - 禁止 `git commit`、`git push`、`git push --tags`。记录只落在工作区文件里，由人 review 后自行提交（守卫脚本 `scripts/check_remote.py`）。

@@ -201,6 +201,109 @@ class CliExitCodeTest(unittest.TestCase):
             r = self._run(Path(d) / "MISTAKES.md")
             self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 
+SCRIPT_GUARD = Path(__file__).resolve().parent.parent / "scripts" / "guard_target.py"
+
+
+class GuardTargetTest(unittest.TestCase):
+    """硬防护：落盘目标不得是运行时 skill 加载目录，但项目内 skills/ 源码目录要放行。
+
+    宿主各不相同，判定不认具体平台：已知的运行时 skill 根 + 目标或祖先含 SKILL.md
+    + $HOME 下的 skills 路径段兜底。兜底只作用于 $HOME 下，否则本 skill 所在的项目
+    内 skills/ 源码目录会被误拒（那是源码资产，不是运行目录）。
+    """
+
+    def _build(self, tmp, layout):
+        """layout: {相对 tmp 的路径: 'dir'|'skill'|'file'}"""
+        for rel, kind in layout.items():
+            full = tmp / rel
+            full.parent.mkdir(parents=True, exist_ok=True)
+            # 两种 kind 都需要先把目录建出来：skill 还要往里写 SKILL.md
+            full.mkdir(parents=True, exist_ok=True)
+            if kind == "skill":
+                (full / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
+
+    def _guard(self, target, home):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT_GUARD), str(target), "--home", str(home)],
+            capture_output=True, text=True)
+
+    def _t(self, fn):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            return fn(Path(d))
+
+    def test_project_dir_is_safe(self):
+        def go(d):
+            self._build(d, {"proj/lessons": "dir"})
+            r = self._guard(d / "proj" / "lessons" / "MISTAKES.md", d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("OK", r.stdout)
+        self._t(go)
+
+    def test_runtime_skill_roots_rejected(self):
+        """已知清单里的宿主加载根全部拒写。"""
+        for root in (".agents/skills", ".dsh/skills", ".dsh/skills.custom",
+                     ".claude/skills", ".codex/skills", ".cursor/skills",
+                     ".windsurf/skills", ".gemini/skills"):
+            def go(d, root=root):
+                target = d / root / "lesson-capture" / "lessons"
+                self._build(d, {str(target): "dir"})
+                r = self._guard(target, d)
+                self.assertEqual(r.returncode, 1, f"{root}: {r.stdout}{r.stderr}")
+            self._t(go)
+
+    def test_skill_own_dir_rejected(self):
+        def go(d):
+            self._build(d, {"some/skill": "skill"})
+            r = self._guard(d / "some" / "skill", d)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+
+        def up(d):
+            self._build(d, {"some/skill": "skill"})
+            r = self._guard(d / "some" / "skill" / "lessons", d)
+            self.assertEqual(r.returncode, 1, "skill 的子孙目录也要被拒")
+        self._t(go)
+        self._t(up)
+
+    def test_project_skill_source_dir_is_safe(self):
+        """项目内 skills/<name>/SKILL.md 是源码资产，不在 $HOME 下，不得误拒。"""
+        def go(d):
+            root = d / "repo"
+            self._build(root, {
+                "skills/lesson-capture": "skill",
+                "lessons": "dir",
+            })
+            r = self._guard(root / "lessons", d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self._t(go)
+
+    def test_home_skills_fallback_covers_new_host(self):
+        """清单未列到的新宿主，靠 $HOME 下 skills 路径段兜底。"""
+        def go(d):
+            target = d / "somefutureagent" / "skills" / "lesson-capture"
+            self._build(d, {str(target): "dir"})
+            r = self._guard(target, d)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self._t(go)
+
+    def test_outside_home_skills_fallback_not_applied(self):
+        """兜底只管 $HOME 下；HOME 之外的同名 skills 段不能触发拒写。"""
+        def go(d):
+            target = d / "srv" / "shared" / "skills" / "lesson-capture"
+            self._build(d, {str(target): "dir"})
+            r = self._guard(target, d / "home")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self._t(go)
+
+    def test_tilde_expanded(self):
+        """字面量 ~ 展开后再比，避免 ~/.dsh/... 写成 ~/../.dsh 绕过。"""
+        def go(d):
+            target = d / ".dsh" / "skills" / "x"
+            self._build(d, {str(target): "dir"})
+            r = self._guard(target, d)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self._t(go)
+
 
 if __name__ == "__main__":
     unittest.main()

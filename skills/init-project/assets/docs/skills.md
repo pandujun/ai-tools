@@ -2,18 +2,18 @@
 
 ## 根目录
 
-- DSH 扫描的项目级 skill 根是 `.dsh/skills` 与 `.agents/skills`。
-- 不是 `.skill`，也不是 `.dsh/skill`；放错目录不会被加载，也不会报错。
+- 项目级 skill 根由**宿主**决定，常见的有 `.agents/skills`（多平台通用）与 `.dsh/skills`（DSH）；Claude Code、Cursor 等各有自己的根，以当前宿主文档为准。
+- 不是 `.skill`，也不是 `skill` 单数目录；放错目录不会被加载，也不会报错。
 
 ## 目录形状
 
 ```
-.dsh/skills/<skill-name>/
+<项目级 skill 根>/<skill-name>/
 └── SKILL.md          # 唯一入口，YAML front matter 含 name / description
 ```
 
 - 一个 skill 一个目录，目录名与 `name` 一致（kebab-case）。
-- `README.md`、`_schema.md` 不要直接放在 `.dsh/skills/` 根下，会被当成 skill 目录扫描。
+- `README.md`、`_schema.md` 不要直接放在 skill 根下，会被当成 skill 目录扫描。
 
 ## 内容要求
 

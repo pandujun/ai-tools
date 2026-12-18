@@ -1,19 +1,21 @@
 ---
 name: lesson-capture
-description: 在返工、事故、PR 被退回、门禁失败、发版重试或发现同类错误重复出现之后使用。维护错题本 `lessons/MISTAKES.md`（首尾自查记录 + seen 计数），把反复出现（seen ≥3）的问题经人拍板升格为骨架台账 `lessons/L-<NNNN>.md`，并按「问题归属分流」把跨项目通用原则落全局 `~/.dsh/AGENTS.md` 或对应跨项目 skill、项目特定规范落项目 `AGENTS.md`。用户说「复盘」「收尾自查」「记一下错题本」「每日复盘」「又犯上次的错了」「这个坑再踩一遍」，或直接描述了编译失败 / 门禁红 / 同类问题重复出现，都要 load 本 skill——即使用户没明说这是复盘，只要出现返工或同类错误复现，也先 load 再动手；纯问答、闲聊、只回答不改动代码的任务不触发。
+description: 在返工、事故、PR 被退回、门禁失败、发版重试或发现同类错误重复出现之后使用。维护错题本 `lessons/MISTAKES.md`（首尾自查记录 + seen 计数），把反复出现（seen ≥3）的问题经人拍板升格为骨架台账 `lessons/L-<NNNN>.md`，并按「问题归属分流」把跨项目通用原则落全局 全局约定文件 或对应跨项目 skill、项目特定规范落项目 `AGENTS.md`。用户说「复盘」「收尾自查」「记一下错题本」「每日复盘」「又犯上次的错了」「这个坑再踩一遍」，或直接描述了编译失败 / 门禁红 / 同类问题重复出现，都要 load 本 skill——即使用户没明说这是复盘，只要出现返工或同类错误复现，也先 load 再动手；纯问答、闲聊、只回答不改动代码的任务不触发。
 version: 2.1.0
 ---
 
 # 教训沉淀
 
-本 skill 维护**项目内两份台账数据**：`lessons/MISTAKES.md`（待观察池）与 `lessons/L-<NNNN>.md`（已定型教训，骨架台账层）；**通用资产另落三处**：全局 `~/.dsh/AGENTS.md`（跨项目通用工作方式原则）、对应跨项目 skill（可判定的操作流程 / 工具选择）、项目 `AGENTS.md`（项目特定规范）。运行时 `MEMORY.md` 不再存细则，只留一行指向主落点的指针。分工见「问题归属分流」。
+本 skill 维护**项目内两份台账数据**：`lessons/MISTAKES.md`（待观察池）与 `lessons/L-<NNNN>.md`（已定型教训，骨架台账层）；**通用资产另落三处**：全局约定文件（跨项目通用工作方式原则）、对应跨项目 skill（可判定的操作流程 / 工具选择）、项目 `AGENTS.md`（项目特定规范）。运行时 `MEMORY.md` 不再存细则，只留一行指向主落点的指针。分工见「问题归属分流」。
+
+**平台中立说明**：本 skill 不绑定任何宿主。正文里的「全局约定文件」指**跨项目生效的指令文件**，具体路径由宿主决定——DSH 为 全局约定文件，Claude Code 为 `~/.claude/CLAUDE.md`，Cursor 为其 user rules，其余宿主同理。本 skill 只产出落点建议与候选条目，落笔前让当前宿主确认该文件实际路径。
 
 - `lessons/MISTAKES.md`（错题本）：**待观察池**。每次任务首尾自查发现的问题记这里，带 seen 计数；写不出判定方式的先进「观察段」暂存。
 - `lessons/L-<NNNN>.md`（教训台账）：**已定型**。错题本条目被人拍板升格后的归宿，一文件一条，四位编号从 `L-0001` 起。字段契约与校验由骨架提供（`lessons/README.md` + `python3 scripts/check_ledger_schema.py`），本 skill 不复述、不另设文件。
 
 **与 init-project 骨架的衔接**：本 skill 只负责「错题本 → 台账条目」这一段（记录、计数、筛候选、出方案、待人拍板）。台账的编号规则、frontmatter 契约、状态三态（judgment / mechanized / retired）、退役阈值与人工 retro，一律以骨架 `lessons/README.md`、`docs/memory-map.md`、`docs/runbooks/lessons-retro.md` 为准。需要进硬规则的，走 `AGENTS.md` 的「已提升的硬规则」节（同一模式 ≥3 次且无法机械化才提升，登记 `since` 与 `source`）。
 
-**路径基准**：本 skill 的 `scripts/` 与 `references/` 是**相对本 skill 根目录**的——按宿主解析的 base directory 拼（例如 `skills/lesson-capture/scripts/mistake_review.py` 或 `~/.dsh/skills/lesson-capture/scripts/mistake_review.py`）；正文里的 `lessons/`、`AGENTS.md`、`MEMORY.md`、`docs/` 一律相对**项目根**（`git rev-parse --show-toplevel` 的输出）。两类路径不要混用，否则照抄命令会找不到脚本。本 skill 自带的脚本只有两个：`scripts/mistake_review.py`（每日复盘）与 `scripts/check_remote.py`（私服守卫）；骨架的 `scripts/check_ledger_schema.py`、`scripts/validate_assets.py` 属**项目根**，调用时前缀项目根。
+**路径基准**：本 skill 的 `scripts/` 与 `references/` 是**相对本 skill 根目录**的——按宿主解析的 base directory 拼（例如项目内的 `skills/lesson-capture/scripts/mistake_review.py`，或宿主加载目录下的同名片）；正文里的 `lessons/`、`AGENTS.md`、`MEMORY.md`、`docs/` 一律相对**项目根**（`git rev-parse --show-toplevel` 的输出）。两类路径不要混用，否则照抄命令会找不到脚本。本 skill 自带三个脚本：`scripts/mistake_review.py`（每日复盘）、`scripts/guard_target.py`（落盘目标硬防护）、`scripts/check_remote.py`（私服守卫）；骨架的 `scripts/check_ledger_schema.py`、`scripts/validate_assets.py` 属**项目根**，调用时前缀项目根。
 
 ## 错题本生命周期
 
@@ -30,7 +32,7 @@ version: 2.1.0
              │   lessons/MISTAKES.md 条目移入「已消退」段（保留，不物理删除）
              │         ↓ lesson 长期未复现
              │   按骨架 lessons-retro.md 把 status 改 retired（只改 frontmatter，不移动文件）
-             ├─ 跨项目通用原则   → 落点建议 → 人确认 → 全局 ~/.dsh/AGENTS.md
+             ├─ 跨项目通用原则   → 落点建议 → 人确认 → 全局约定文件
              ├─ 跨项目可判定流程 → 落点建议 → 人确认 → 对应 skill
              └─ 项目特定规范     → 落点建议 → 人确认 → 项目 AGENTS.md
 ```
@@ -44,17 +46,17 @@ version: 2.1.0
 | 去处 | 判据 | 谁写 | 收尾时做什么 |
 |------|------|------|------|
 | `lessons/MISTAKES.md`（M 条目） | **项目内可判定**的具体失误，能写出附命令或路径的自查方式 | 收尾自查可直接写（项目内数据） | 记入未消退段，seen 按天计 |
-| 全局 `~/.dsh/AGENTS.md` | **跨项目成立**、属**通用工作方式原则**（先做什么 / 取舍口径 / 收尾汇报纪律），且不值得或无法单独做成一个 skill | **人确认 / 走评审** | 只产出落点建议 + 候选条目，不直接改 |
+| 全局 全局约定文件 | **跨项目成立**、属**通用工作方式原则**（先做什么 / 取舍口径 / 收尾汇报纪律），且不值得或无法单独做成一个 skill | **人确认 / 走评审** | 只产出落点建议 + 候选条目，不直接改 |
 | 对应**跨项目 skill** | **跨项目成立**、可判定的操作流程 / 工具选择原则 / 通用踩坑模式 | **人确认 / 走评审** | 只产出落点建议 + 候选条目，不直接改 |
 | 项目 `AGENTS.md` | **项目特定**的代码规范 / 门禁 / 调试纪律 / 测试约定 | **人确认 / 走评审** | 只产出落点建议 + 候选条目，不直接改 |
 | `lessons/MISTAKES.md` 观察段 | 写不出判定方式的疑因 | 收尾自查可直接写（暂存） | 记 OBS 条目，不进 seen 计数 |
 
-### 全局 `~/.dsh/AGENTS.md` 与 skill、项目 `AGENTS.md` 的边界
+### 全局 全局约定文件 与 skill、项目 `AGENTS.md` 的边界
 
-全局 `~/.dsh/AGENTS.md` 是**跨项目转向文件**：写进去即对所有项目生效，门槛因此更高。判定顺序：
+全局 全局约定文件 是**跨项目转向文件**：写进去即对所有项目生效，门槛因此更高。判定顺序：
 
 1. **能写成可判定步骤**（有命令 / 阈值 / 检查项，下次可照跑）→ 落**对应跨项目 skill**。全局 `AGENTS.md` 不再复制一份。
-2. **只能写成取舍口径**（「先判断会不会丢定位上下文再合并」「先让真实失败现场发生再看数据」这类判断先后，没有对应的 skill 承载）→ 落**全局 `~/.dsh/AGENTS.md`** 的「工作方式」类小节。
+2. **只能写成取舍口径**（「先判断会不会丢定位上下文再合并」「先让真实失败现场发生再看数据」这类判断先后，没有对应的 skill 承载）→ 落**全局 全局约定文件** 的「工作方式」类小节。
 3. **依赖本项目的门禁命令、目录、类名、工具配置** → 落**项目 `AGENTS.md`**，不进全局。
 4. 同一原则既想进 skill 又想进全局 `AGENTS.md` → 以 skill 为主落点，全局只留一句指针；不要两处各写一份正文。
 
@@ -62,8 +64,8 @@ version: 2.1.0
 
 **三条硬约束：**
 
-1. **写进跨项目 skill 与全局 `~/.dsh/AGENTS.md` 的教训必须去工具化 / 去项目化**：正文只写通用原则，**不得硬编码任何具体 MCP server 名 / 工具名 / 项目路径**（例如把某项目的测试工具名、报告目录、下游类名写死），否则换项目即失效。具体工具名与调用方式**一律以项目 `AGENTS.md` 为准**，正文可写一句「具体工具与调用方式见项目 `AGENTS.md`」。
-2. **通用资产不自动改**：全局 `~/.dsh/AGENTS.md`、跨项目 skill、项目 `AGENTS.md` 的修改同样需要**人确认 / 走评审**。收尾自查只产出**落点建议 / 候选条目**，不直接改通用资产。只有 `lessons/MISTAKES.md` 属项目内数据整理，可由收尾自查直接写；`lessons/L-<NNNN>.md` 需人拍板后才新建。
+1. **写进跨项目 skill 与全局 全局约定文件 的教训必须去工具化 / 去项目化**：正文只写通用原则，**不得硬编码任何具体 MCP server 名 / 工具名 / 项目路径**（例如把某项目的测试工具名、报告目录、下游类名写死），否则换项目即失效。具体工具名与调用方式**一律以项目 `AGENTS.md` 为准**，正文可写一句「具体工具与调用方式见项目 `AGENTS.md`」。
+2. **通用资产不自动改**：全局 全局约定文件、跨项目 skill、项目 `AGENTS.md` 的修改同样需要**人确认 / 走评审**。收尾自查只产出**落点建议 / 候选条目**，不直接改通用资产。只有 `lessons/MISTAKES.md` 属项目内数据整理，可由收尾自查直接写；`lessons/L-<NNNN>.md` 需人拍板后才新建。
 3. **主落点 + 引用**：根因跨项目、表现在项目内时，主落点写正文，另一处只留一句引用（如 `lessons/MISTAKES.md` 里写「根因见全局 `AGENTS.md` 某节」），避免同一事实两处维护、两处改。
 
 **运行时 `MEMORY.md` 是第四个维护面**：当同一事实已在主落点文件（项目 `AGENTS.md` / skill / `lessons/L-<NNNN>.md`）成文，而运行时记忆里还留着同一条的完整细则时，用运行时记忆的 replace 操作把那条**收口成一行指针**（`<事实> → 见 <主落点文件> 的 <节>`），不复制细则、不留两份；写入接口名以宿主环境为准。判定：`grep -rn '<该事实关键词>' AGENTS.md MEMORY.md lessons/` 出现两处完整细则即需收口。
@@ -112,20 +114,19 @@ version: 2.1.0
 
 ### 第二步：硬防护——拒绝写入 skill 加载目录
 
-目标目录确定后先判定：目标路径是否落在 skill 加载目录内——即任一路径段属于 `~/.dsh/skills`、`~/.dsh/skills.custom`、`~/.agents/skills`，或落在某个 skill 自身目录（父目录名为 `skills` 且同级含 `SKILL.md`）。**命中即停止、不创建**，报错提示换到真正的项目根。
-
-自查命令（三条都成立才算命中，任一条命中即停）：
+目标目录确定后先跑：
 
 ```bash
-case "<目标路径>" in
-  "$HOME"/.dsh/skills/*|"\$HOME"/.dsh/skills.custom/*|"$HOME"/.agents/skills/*) echo HIT-运行时目录 ;;
-esac
-test -f "<目标目录>/SKILL.md" && echo HIT-skill自身目录
+python3 <本 skill 根>/scripts/guard_target.py <目标路径> --json
 ```
 
-第二条覆盖「落在某个 skill 自身目录」的情形：目标目录含 `SKILL.md` 说明它就是 skill 目录。
+退出码 `1` 即命中、**停止创建**，报错提示换到真正的项目根；`0` 才可写。判定逻辑（宿主各不同，所以不认具体平台，只认「运行时 skill 目录族」）：
 
-错题本是项目级数据，写进运行时 skill 加载目录会污染 skill 环境。注意：项目内的 `skills/` 目录（如本 skill 所在处）是**源码资产**，与运行时加载目录不同——因此判定按「是否落在运行时目录内」而不是「路径里有没有 skills 字样」——否则一个正常项目的 `skills/` 源码目录也会被判命中，导致 skill 在真实项目里永远无法落盘。
+1. 目标落在已知运行时 skill 根下：`~/.agents/skills`（多平台通用）、`~/.dsh/skills`、`~/.dsh/skills.custom`（DSH）、`~/.claude/skills`、`~/.codex/skills`、`~/.cursor/skills`、`~/.windsurf/skills`、`~/.gemini/skills`。
+2. 目标是某个 skill 自身目录——目标或其任一祖先同级含 `SKILL.md`。
+3. 兜底：目标在 `$HOME` 下且任一路径段是 `skills` / `skills.custom`，覆盖上面清单未列到的新宿主，避免清单过期就漏防。
+
+兜底只作用于 `$HOME` 下：项目内的 `skills/` 源码目录（如本 skill 所在处）是**源码资产**且不在 `$HOME` 下，不会被误拒。新增宿主时往 `scripts/guard_target.py` 的 `RUNTIME_SKILL_ROOTS` 补一行即可，判定规则不用改。
 
 ### 第三步：在项目根创建 lessons/MISTAKES.md
 
@@ -235,12 +236,12 @@ seen 按天计，不按次数计：同一天犯 5 次只记 1 天，**seen 天�
 - **物理删除条目**：错题本过期走「已消退」归档段（保留原文）；台账条目退役只把 `status` 改成 `retired`，**不移动文件、不删正文**。归档=移动到「已消退」段，不是删除。（观察段 OBS 是唯一例外，见其清理口径。）
 - **自行升格**：AI 只在复盘里出方案与目标路径，`lessons/L-<NNNN>.md` 未获人拍板不得新建。
 - 把教训当成对 AI 或人的考核依据。
-- 在跨项目 skill 或全局 `~/.dsh/AGENTS.md` 正文里硬编码具体工具名 / MCP server 名 / 项目路径 / 下游类名。
-- 绕过人拍板，直接改全局 `~/.dsh/AGENTS.md`、跨项目 skill 或项目 `AGENTS.md`。
+- 在跨项目 skill 或全局 全局约定文件 正文里硬编码具体工具名 / MCP server 名 / 项目路径 / 下游类名。
+- 绕过人拍板，直接改全局 全局约定文件、跨项目 skill 或项目 `AGENTS.md`。
 - 同一事实在 `AGENTS.md`、`MEMORY.md`、`lessons/` 各写一份完整细则：应主落点 + 一行指针。
 - **复述骨架契约**：在本 skill 里另写一份编号规则 / frontmatter 字段说明，与 `lessons/README.md` 分叉；两处不一致时以骨架文件为准。
 - 用「犯了几次」当 seen 天数，提前触发升格。
-- 不定位项目根就用 cwd 落盘，把错题本写进 skill 运行时加载目录（`~/.dsh/skills` / `~/.dsh/skills.custom`），或误把项目内 `skills/` 源码目录当作运行目录一刀切拒绝。
+- 不定位项目根就用 cwd 落盘，把错题本写进 skill 运行时加载目录（`~/.dsh/skills`、`~/.claude/skills` 等宿主各自的加载根）。项目内的 `skills/` 源码目录**不是**运行目录，不要一刀切拒绝；判定交给 `scripts/guard_target.py`。
 
 ## Verification（收尾确认）
 
@@ -248,9 +249,9 @@ seen 按天计，不按次数计：同一天犯 5 次只记 1 天，**seen 天�
 2. 编号与顺序自查：`grep -o '^### M-[0-9]*' lessons/MISTAKES.md | sort | uniq -d` 无输出（无重复编号）；`grep -n '^### M-' lessons/MISTAKES.md` 在未消退段内自上而下递减。
 3. 本轮新建台账条目（如有）：`python3 <项目根>/scripts/check_ledger_schema.py` 返回 0；编号唯一——`ls lessons/L-*.md` 中无同号文件。
 4. 同事实去重：`grep -rn '<该事实关键词>' AGENTS.md MEMORY.md lessons/` —— 只应有一处完整细则，其余为一行指针。
-5. 落盘位置自查：`test ! -e ~/.dsh/skills/lessons/MISTAKES.md && test ! -e ~/.dsh/skills/MISTAKES.md && echo ok`，且 `lessons/MISTAKES.md` 位于 `git rev-parse --show-toplevel` 输出目录下。
+5. 落盘位置自查：`python3 <本 skill 根>/scripts/guard_target.py lessons/MISTAKES.md --json` 返回 `safe: true`，且 `lessons/MISTAKES.md` 位于 `git rev-parse --show-toplevel` 输出目录下。
 6. 通用资产未擅自改动：全局 `AGENTS.md` / 跨项目 skill / 项目 `AGENTS.md` 若无用户确认，本轮只应有落点建议，无改动；也不得 `git commit` / `git push`。
-7. 脚本自身行为：`python3 <本 skill 根>/tests/test_mistake_review.py` 全绿——它锁住 seen 去重、下一个台账编号、规则可判定性与退出码口径，改 `scripts/mistake_review.py` 后必须跑。
+7. 脚本自身行为：`python3 <本 skill 根>/tests/test_mistake_review.py` 全绿——它锁住 seen 去重、下一个台账编号、规则可判定性、退出码口径与硬防护判定，改 `scripts/mistake_review.py` 或 `scripts/guard_target.py` 后必须跑。
 
 ## 私服环境
 
@@ -258,5 +259,5 @@ seen 按天计，不按次数计：同一天犯 5 次只记 1 天，**seen 天�
 
 - 写/改 `lessons/MISTAKES.md`、`lessons/L-<NNNN>.md`、项目 `AGENTS.md` 的「已提升的硬规则」是本地文件操作,照常进行（已在本地白名单内）。
 - 项目 `AGENTS.md`：**落笔前先拿人确认**（分流要求：通用资产不自动改），落笔本身属本地文件操作，故同样列入本地白名单。
-- 全局 `~/.dsh/AGENTS.md`：同样**须经人确认后**才落笔，且正文须去工具化 / 去项目化。
+- 全局 全局约定文件：同样**须经人确认后**才落笔，且正文须去工具化 / 去项目化。
 - 禁止 `git commit`、`git push`、`git push --tags`。记录只落在工作区文件里，由人 review 后自行提交（守卫脚本 `scripts/check_remote.py`）。

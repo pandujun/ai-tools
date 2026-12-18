@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "example_tool",
+  "version": "0.1",
+  "description": "TODO(owner): 这个工具做什么，谁可以调",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "TODO(owner): 入参说明"
+    }
+  },
+  "required": ["query"],
+  "additionalProperties": false,
+  "x-permissions": ["read"],
+  "x-errors": [
+    {"code": "INVALID_INPUT", "when": "query 为空或超长"},
+    {"code": "UPSTREAM_TIMEOUT", "when": "下游超时，可重试"}
+  ]
+}

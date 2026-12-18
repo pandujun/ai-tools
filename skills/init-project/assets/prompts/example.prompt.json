@@ -1,0 +1,8 @@
+{
+  "id": "example",
+  "version": "0.1",
+  "spec_ref": null,
+  "system": "TODO(owner): 系统提示词",
+  "template": "TODO(owner): 用 [变量] 表示待填内容",
+  "vars": ["变量"]
+}

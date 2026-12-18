@@ -1,0 +1,21 @@
+# 只调用 python scripts/*.py，不做平台专有条件化。
+# 步骤按档位渲染：列出的每个脚本在本项目里都真实存在，缺失会让 CI 首跑即红。
+image: python:3.10-slim
+
+stages:
+  - guard
+  - secret-scan
+
+guard:
+  stage: guard
+  script:
+    - python scripts/validate_assets.py
+    - python scripts/check_ledger_schema.py{{CI_EXTRA_GL}}
+
+gitleaks:
+  stage: secret-scan
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  script:
+    - gitleaks detect --source . --no-git --redact

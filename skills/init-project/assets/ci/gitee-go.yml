@@ -1,0 +1,22 @@
+# Gitee Go 流水线。语法以 Gitee 官方文档为准；本文件只调用 python scripts/*.py。
+# 注意：Gitee 不跑 CI 级 secret scan，本地提交前用 docs/verification.md 的命令自查。
+version: "1.0"
+name: ci
+displayName: 代码检查
+triggers:
+  push:
+    branches:
+      include:
+        - .*
+stages:
+  - stage:
+      name: guard
+      displayName: 门禁
+      steps:
+        - step: run@1
+          name: validate-assets
+          displayName: 资产自检
+          with:
+            run: |
+              python scripts/validate_assets.py
+              python scripts/check_ledger_schema.py{{CI_EXTRA_GITEE}}

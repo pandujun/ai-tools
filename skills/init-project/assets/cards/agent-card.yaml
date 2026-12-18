@@ -1,0 +1,37 @@
+# agent 卡：角色、权限、记忆、监控、护栏、评测、已知局限
+# 与 contracts/ 保持一致；由 scripts/check_contracts.py 校验
+name: {{PROJECT_NAME}}-agent
+version: "0.1"
+role: "TODO(owner)：一句话说明这个 agent 负责什么"
+owner: {{OWNER}}
+
+tools:
+  - name: example_tool
+    contract: contracts/example.schema.json
+    permissions:
+      - read
+
+memory:
+  short_term: 会话内
+  long_term: docs/PROJECT_STATE.md 与 lessons 台账（按需检索，不常读）
+  forbidden:
+    - 硬规则
+    - 精确契约
+    - 评测基线
+    - PII 与凭据
+
+monitoring:
+  - "TODO(owner)：记录哪些指标、失败率告警阈值"
+
+guardrails:
+  - 不读不改不打印 .env / 凭据
+  - 不擅自 push
+  - 越权工具调用直接拒绝
+
+evals:
+  cases: evals/cases
+  baselines: evals/baselines
+  threshold: TODO(owner)
+
+known_limits:
+  - TODO(owner): 已知局限与兜底方式

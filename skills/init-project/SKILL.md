@@ -109,7 +109,7 @@ CI 与 `docs/verification.md` 里跑哪些脚本随档位与开关变：`check_c
 |---|---|---|
 | 只想让 DSH 在这个仓库里改代码、跑测试 | `PLAIN` | `nano`（AGENTS.md + verification.md 就是协作核心） |
 | 多人协作，要留决策记录与当前状态 | `PLAIN` | `minimal` |
-| 还要写项目级 skill（`.dsh/skills`）、要 spec 模板与 evals | `PLAIN` | `standard` |
+| 还要写项目级 skill（落宿主的项目级 skill 根，如 `.agents/skills`）、要 spec 模板与 evals | `PLAIN` | `standard` |
 
 `--with-cards` / `--with-prompts` / `--with-contracts` 是给 AI 产品用的产物，普通项目不必开。
 
@@ -265,7 +265,7 @@ python3 -m unittest discover -s skills/custom/init-project/tests -v
 
 ## 适用范围
 
-本 skill 生成**新项目**的 v0.1 骨架，并以 `--adopt` 接入**存量项目**（冲突文件先迁进 `.tmp/` 备份，再按新档位重建）。骨架自带全部单一来源文件（`AGENTS.md` + `docs/` 下的决策台账、短期状态、平台差异、runbooks、verification），不依赖额外的前置文档；`MISTAKES.md` / `LESSONS.md` 由 `lesson-capture` 维护，已有项目自有同类治理文件时退役与否由人决定。
+本 skill 生成**新项目**的 v0.1 骨架，并以 `--adopt` 接入**存量项目**（冲突文件先迁进 `.tmp/` 备份，再按新档位重建）。骨架自带全部单一来源文件（`AGENTS.md` + `docs/` 下的决策台账、短期状态、平台差异、runbooks、verification），不依赖额外的前置文档；`lessons/MISTAKES.md`（待观察池）与 `lessons/L-<NNNN>.md`（一文件一条的定型台账）由 `lesson-capture` 维护，已有项目自有同类治理文件时退役与否由人决定。
 
 ## 附录：变更记录
 

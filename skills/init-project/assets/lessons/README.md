@@ -9,6 +9,12 @@
 - 编号取当前最大 ID + 1；并发冲突由 CI 的 ID 唯一性检查兜底
 - 首次出现教训时才建第一个文件，不预生成 `L-0001.md`
 
+## 消退与退役
+
+- `lessons/MISTAKES.md` 的条目：≥30 天未复现 → 移入「已消退」段，**保留不删**
+- `lessons/L-*.md`：长期未复现（retro 按 `last_seen` 筛候选）→ `status` 改 `retired`，**只改 frontmatter，不移动文件、不删正文**
+- 两者都不物理删除：万一复发还有据可查
+
 ## frontmatter 字段
 
 ```yaml

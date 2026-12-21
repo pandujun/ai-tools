@@ -1,4 +1,4 @@
 owner: pan
-最后校验: 2026-12-18
+最后校验: 2026-12-21
 复审周期: 每季度
-过期条件: init-project 骨架规范版本升级 / lessons/README.md 字段契约变更 / check_ledger_schema.py 校验口径变更 / 项目门禁命令变更 / 连续两周误触发
+过期条件: MISTAKES.md 分段或固化口径变更 / mistake_review.py 与 guard_target.py 判定口径变更 / 项目门禁命令变更 / 连续两周误触发

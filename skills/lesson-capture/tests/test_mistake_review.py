@@ -1,8 +1,8 @@
-"""lesson-capture 的 mistake_review.py 可机械验证部分。
+"""lesson-capture 的 mistake_review.py / guard_target.py 可机械验证部分。
 
-evals/evals.json 里的用例分两类：LLM 行为断言（不建 L-NNNN.md、停下询问等）
-无法在本机断言；这里只覆盖脚本自身的契约——条目解析、seen 去重、下一个
-台账编号、规则可判定性、stub 字段契约与 CLI 退出码口径。
+evals/evals.json 里的用例分两类：LLM 行为断言（不自行改 AGENTS.md、停下询问等）
+无法在本机断言；这里只覆盖脚本自身的契约——条目解析、seen 去重、已固化/已休眠段
+跳过、规则可判定性、CLI 退出码口径，以及硬防护的判定边界。
 运行: python3 skills/lesson-capture/tests/test_mistake_review.py
 """
 import subprocess
@@ -19,7 +19,8 @@ import mistake_review as mr  # noqa: E402
 
 HEADER = "## 未消退\n\n"
 OBS = "\n## 观察段\n\n"
-ARCHIVED = "\n## 已消退\n\n"
+CURED = "\n## 已固化\n\n"
+DORMANT = "\n## 已休眠\n\n"
 
 ENTRY_SEEN3 = (
     "### M-001 改公共接口签名后全仓搜调用方\n"
@@ -45,7 +46,7 @@ class ParseTest(unittest.TestCase):
     def _parse(self, body):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "MISTAKES.md"
-            p.write_text(HEADER + body + OBS + ARCHIVED, encoding="utf-8")
+            p.write_text(HEADER + body + OBS + CURED + DORMANT, encoding="utf-8")
             return mr.parse(p), d
 
     def test_seen_counts_unique_dates_not_occurrences(self):
@@ -62,45 +63,21 @@ class ParseTest(unittest.TestCase):
         self.assertIn("grep -rn", e["rule"])
         self.assertEqual(e["title"], "改公共接口签名后全仓搜调用方")
 
-    def test_archived_section_skipped(self):
+    def test_fixed_and_dormant_sections_skipped(self):
+        """已固化只剩索引行、已休眠只留历史，都不参与复盘。"""
         entries, d = self._parse(
-            OBS + ENTRY_SEEN1 + ARCHIVED + ENTRY_SEEN3 + "\n")
-        self.assertEqual([e["id"] for e in entries if not mr.is_archived(e)],
+            OBS + ENTRY_SEEN1 + CURED + ENTRY_SEEN3 + DORMANT + ENTRY_WEAK)
+        self.assertEqual([e["id"] for e in entries if not mr.is_skipped(e)],
                          ["M-002"])
 
     def test_empty_entries_exits_2(self):
         """无条目时不能假装成功，退出码 2。"""
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "MISTAKES.md"
-            p.write_text(HEADER + OBS + ARCHIVED, encoding="utf-8")
+            p.write_text(HEADER + OBS + CURED + DORMANT, encoding="utf-8")
             r = subprocess.run([sys.executable, str(SCRIPT), str(p)],
-                              capture_output=True, text=True)
+                               capture_output=True, text=True)
             self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-
-
-class NextLIdTest(unittest.TestCase):
-    def _run(self, names):
-        with tempfile.TemporaryDirectory() as d:
-            dir = Path(d)
-            (dir / "MISTAKES.md").write_text(HEADER, encoding="utf-8")
-            for n in names:
-                (dir / n).write_text("", encoding="utf-8")
-            return mr.next_l_id(dir / "MISTAKES.md")[0]
-
-    def test_empty_dir_starts_at_l0001(self):
-        self.assertEqual(self._run([]), "L-0001")
-
-    def test_max_plus_one(self):
-        self.assertEqual(self._run(["L-0001.md"]), "L-0002")
-        self.assertEqual(self._run(["L-0001.md", "L-0007.md"]), "L-0008")
-
-    def test_mistakes_md_does_not_take_a_number(self):
-        """MISTAKES.md 与台账条目同目录，不能参与编号。"""
-        self.assertEqual(self._run(["MISTAKES.md"]), "L-0001")
-
-    def test_non_ledger_files_ignored(self):
-        self.assertEqual(self._run(["README.md", "notes.txt", "L-01.md"]),
-                         "L-0001")
 
 
 class JudgeableTest(unittest.TestCase):
@@ -127,41 +104,15 @@ class JudgeableTest(unittest.TestCase):
         self.assertTrue(ok)
 
 
-class LessonStubTest(unittest.TestCase):
-    def _stub(self):
-        with tempfile.TemporaryDirectory() as d:
-            p = Path(d) / "MISTAKES.md"
-            p.write_text(HEADER + ENTRY_SEEN3 + "\n", encoding="utf-8")
-            e = mr.parse(p)[0]
-            return mr.lesson_stub("L-0001", e, max(e["seen"]))
-
-    def test_required_fields_present(self):
-        """骨架 REQUIRED 五项缺一即门禁 ERROR。"""
-        s = self._stub()
-        for field in ("id: L-0001", "title:", "status: judgment",
-                      "created: 2026-12-15", "last_seen: 2026-12-15",
-                      "enforced_by: null"):
-            self.assertIn(field, s, field)
-
-    def test_body_three_sections(self):
-        s = self._stub()
-        for sec in ("## 现象", "## 根因", "## 怎么避免"):
-            self.assertIn(sec, s)
-
-    def test_source_points_back_to_m_entry(self):
-        self.assertIn("source: M-001", self._stub())
-
-
 class CliExitCodeTest(unittest.TestCase):
     def _write(self, d, body):
-        p = Path(d) / "lessons" / "MISTAKES.md"
-        p.parent.mkdir()
-        p.write_text(HEADER + body + OBS + ARCHIVED, encoding="utf-8")
+        p = Path(d) / "MISTAKES.md"
+        p.write_text(HEADER + body + OBS + CURED + DORMANT, encoding="utf-8")
         return p
 
     def _run(self, p, *extra):
         return subprocess.run([sys.executable, str(SCRIPT), str(p), *extra],
-                             capture_output=True, text=True)
+                              capture_output=True, text=True)
 
     def test_fresh_entry_exits_0(self):
         """刚记的条目没达阈值，退出码 0 是正确结果。"""
@@ -170,36 +121,38 @@ class CliExitCodeTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("暂无待办", r.stdout)
 
-    def test_candidate_exits_1_with_next_id(self):
-        """seen≥3 出候选 + 给出下一个编号；脚本只建议，不建文件。"""
+    def test_candidate_exits_1(self):
+        """seen≥3 出候选；脚本只列清单，不落任何文件。"""
         with tempfile.TemporaryDirectory() as d:
             p = self._write(d, ENTRY_SEEN3 + "\n")
             r = self._run(p, "--today", "2026-12-15")
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-            self.assertIn("lessons/L-0001.md", r.stdout)
-            self.assertEqual(list(p.parent.glob("L-*.md")), [],
-                             "脚本不得自行创建台账条目")
+            self.assertIn("待固化候选", r.stdout)
+            self.assertIn("M-001", r.stdout)
+            self.assertEqual(sorted(x.name for x in Path(d).iterdir()),
+                             ["MISTAKES.md"], "脚本不得自行写文件")
 
-    def test_stub_prints_frontmatter(self):
+    def test_weak_rule_goes_to_blocked(self):
         with tempfile.TemporaryDirectory() as d:
-            p = self._write(d, ENTRY_SEEN3 + "\n")
-            r = self._run(p, "--today", "2026-12-15", "--stub")
-            self.assertEqual(r.returncode, 1)
-            self.assertIn("id: L-0001", r.stdout)
-            self.assertIn("enforced_by: null", r.stdout)
+            p = self._write(d, ENTRY_WEAK + "\n")
+            r = self._run(p, "--today", "2026-12-15")
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("规则不可判定", r.stdout)
+            self.assertNotIn("待固化候选", r.stdout)
 
-    def test_cooled_entry_is_archivable(self):
+    def test_cooled_entry_is_dormant(self):
         with tempfile.TemporaryDirectory() as d:
             p = self._write(d, ENTRY_SEEN3 + "\n")
             r = self._run(p, "--today", "2027-01-20")
             self.assertEqual(r.returncode, 1)
-            self.assertIn("可归档", r.stdout)
-            self.assertIn("已消退", r.stdout)
+            self.assertIn("可休眠", r.stdout)
+            self.assertIn("已休眠", r.stdout)
 
     def test_missing_file_exits_2(self):
         with tempfile.TemporaryDirectory() as d:
             r = self._run(Path(d) / "MISTAKES.md")
             self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
 
 SCRIPT_GUARD = Path(__file__).resolve().parent.parent / "scripts" / "guard_target.py"
 
@@ -208,19 +161,20 @@ class GuardTargetTest(unittest.TestCase):
     """硬防护：落盘目标不得是运行时 skill 加载目录，但项目内 skills/ 源码目录要放行。
 
     宿主各不相同，判定不认具体平台：已知的运行时 skill 根 + 目标或祖先含 SKILL.md
-    + $HOME 下的 skills 路径段兜底。兜底只作用于 $HOME 下，否则本 skill 所在的项目
-    内 skills/ 源码目录会被误拒（那是源码资产，不是运行目录）。
+    + $HOME 下的 skills 路径段兜底。兜底只作用于 $HOME 下，且命中段本身是 git 工作树
+    根时放行——项目根目录名恰好叫 skills 时不能因此拒写自己的错题本。
     """
 
     def _build(self, tmp, layout):
-        """layout: {相对 tmp 的路径: 'dir'|'skill'|'file'}"""
+        """layout: {相对 tmp 的路径: 'dir'|'skill'|'gitroot'}"""
         for rel, kind in layout.items():
             full = tmp / rel
             full.parent.mkdir(parents=True, exist_ok=True)
-            # 两种 kind 都需要先把目录建出来：skill 还要往里写 SKILL.md
             full.mkdir(parents=True, exist_ok=True)
             if kind == "skill":
                 (full / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
+            elif kind == "gitroot":
+                (full / ".git").mkdir(exist_ok=True)
 
     def _guard(self, target, home):
         return subprocess.run(
@@ -228,14 +182,13 @@ class GuardTargetTest(unittest.TestCase):
             capture_output=True, text=True)
 
     def _t(self, fn):
-        import tempfile
         with tempfile.TemporaryDirectory() as d:
             return fn(Path(d))
 
     def test_project_dir_is_safe(self):
         def go(d):
-            self._build(d, {"proj/lessons": "dir"})
-            r = self._guard(d / "proj" / "lessons" / "MISTAKES.md", d)
+            self._build(d, {"proj": "dir"})
+            r = self._guard(d / "proj" / "MISTAKES.md", d)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("OK", r.stdout)
         self._t(go)
@@ -246,7 +199,7 @@ class GuardTargetTest(unittest.TestCase):
                      ".claude/skills", ".codex/skills", ".cursor/skills",
                      ".windsurf/skills", ".gemini/skills"):
             def go(d, root=root):
-                target = d / root / "lesson-capture" / "lessons"
+                target = d / root / "lesson-capture"
                 self._build(d, {str(target): "dir"})
                 r = self._guard(target, d)
                 self.assertEqual(r.returncode, 1, f"{root}: {r.stdout}{r.stderr}")
@@ -260,20 +213,17 @@ class GuardTargetTest(unittest.TestCase):
 
         def up(d):
             self._build(d, {"some/skill": "skill"})
-            r = self._guard(d / "some" / "skill" / "lessons", d)
+            r = self._guard(d / "some" / "skill" / "data", d)
             self.assertEqual(r.returncode, 1, "skill 的子孙目录也要被拒")
         self._t(go)
         self._t(up)
 
     def test_project_skill_source_dir_is_safe(self):
-        """项目内 skills/<name>/SKILL.md 是源码资产，不在 $HOME 下，不得误拒。"""
+        """项目内 skills/<name>/SKILL.md 是源码资产，不得误拒。"""
         def go(d):
             root = d / "repo"
-            self._build(root, {
-                "skills/lesson-capture": "skill",
-                "lessons": "dir",
-            })
-            r = self._guard(root / "lessons", d)
+            self._build(root, {"skills/lesson-capture": "skill"})
+            r = self._guard(root / "MISTAKES.md", d)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self._t(go)
 
@@ -284,6 +234,15 @@ class GuardTargetTest(unittest.TestCase):
             self._build(d, {str(target): "dir"})
             r = self._guard(target, d)
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self._t(go)
+
+    def test_git_worktree_root_named_skills_is_safe(self):
+        """项目根目录名恰好是 skills 且自身是 git 仓库时不得拒写。"""
+        def go(d):
+            root = d / "pandj" / "skills"
+            self._build(d, {"pandj/skills": "gitroot"})
+            r = self._guard(root / "MISTAKES.md", d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self._t(go)
 
     def test_outside_home_skills_fallback_not_applied(self):

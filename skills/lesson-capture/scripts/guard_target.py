@@ -11,8 +11,9 @@
   3. 兜底：目标路径以 $HOME 开头且任一路径段是 skills / skills.custom
      ——覆盖上面清单没列到的新宿主，避免清单过期就漏防
 
-兜底规则只作用于 $HOME 下的路径，项目内的 skills/ 源码目录（如仓库里的
-skills/<skill-name>/SKILL.md）在 $HOME 之外，不会被误拒。
+兜底规则只作用于 $HOME 下的路径；命中时若该 skills 段目录本身是 git 工作树根
+（其下有 .git），说明它是项目源码目录而不是宿主加载目录，放行——项目根目录名
+恰好叫 skills 时不能因为目录名就拒写自己的错题本。
 
 用法: guard_target.py <目标目录或文件路径> [--home PATH] [--json]
 退出码: 0 可写 / 1 命中拒写 / 2 参数或解析错误
@@ -63,11 +64,15 @@ def find_skill_root(target: Path, home: Path) -> str | None:
     try:
         rel_home = target.relative_to(home)
     except ValueError:
-        rel_home = None
-    if rel_home is not None:
-        segs = _segments(rel_home)
-        if any(s in SKILL_DIRS for s in segs):
-            return f"$HOME 下的 skill 目录段 {target}"
+        return None
+    segs = _segments(rel_home)
+    for i, seg in enumerate(segs):
+        if seg not in SKILL_DIRS:
+            continue
+        # 该段是独立 git 仓库 → 项目源码目录，不是运行时加载目录
+        if (home.joinpath(*segs[: i + 1]) / ".git").exists():
+            continue
+        return f"$HOME 下的 skill 目录段 {target}"
     return None
 
 

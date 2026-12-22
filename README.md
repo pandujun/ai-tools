@@ -11,7 +11,8 @@
 │   └── <name>/             从上游拉取的 skill
 ├── tools/pys/
 │   ├── skills.py           拉取 / 更新 skill 的 CLI
-│   └── tests/test_skills.py
+│   ├── dsh_sync.py         把 skills/ 同步到 DSH 的 CLI
+│   └── tests/              两个 CLI 的测试
 ├── skills-lock.json        已管理 skill 的来源、commit 与文件哈希
 ├── GLOSSARY.md             领域术语（skill、source、ref、pinned commit…）
 ├── AGENTS.md               Agent 工作约定（issue tracker、domain docs 指向）
@@ -99,7 +100,7 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 当前包含的 skill
 
-`skills/lesson-capture` 为本仓库自研，其余 16 个来自 `mattpocock/skills`。
+`skills/lesson-capture` 为本仓库自研，16 个来自 `mattpocock/skills`，`skill-creator` 来自 `anthropics/skills`。
 
 | Skill | 用途 |
 | --- | --- |
@@ -116,6 +117,7 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 | `prototype` | 为回答设计问题而写一次性原型 |
 | `retro` | 对一次编码会话做回顾 |
 | `setup-matt-pocock-skills` | 为本仓库配置 issue tracker、triage 标签、domain docs |
+| `skill-creator` | 新建、改进 skill，跑 eval 与 benchmark，优化 description 触发准确率 |
 | `tdd` | 测试驱动开发：red-green-refactor 与集成测试 |
 | `to-spec` | 把当前对话整理成 spec 并发到 issue tracker |
 | `to-tickets` | 把计划或 spec 拆成带依赖的 tracer-bullet 工单 |
@@ -123,27 +125,45 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 在 DSH 中使用
 
-DSH 从 `~/.dsh/skills/<name>/` 加载 skill，本仓库的 `skills/` 是源码目录。两种同步方式：
+DSH 从 `~/.dsh/skills/<name>/` 加载 skill，本仓库的 `skills/` 是源码目录。用 `dsh_sync.py` 同步，它会逐文件比对并分类报告：
+
+命令可在任意目录执行：脚本按自身位置定位仓库根，`--target` 之外的路径都与当前目录无关。
 
 ```bash
-# 直接装到 DSH 目录
-/usr/bin/python3 tools/pys/skills.py add mattpocock/skills tdd --target ~/.dsh/skills
+# 同步全部（默认目标 ~/.dsh/skills）
+/usr/bin/python3 tools/pys/dsh_sync.py
 
-# 或把仓库里的 skill 复制 / 软链过去
-ln -s "$PWD/skills/tdd" ~/.dsh/skills/tdd
+# 只报告，不写入
+/usr/bin/python3 tools/pys/dsh_sync.py --check
+
+# 只同步指定 skill
+/usr/bin/python3 tools/pys/dsh_sync.py tdd grilling
 ```
 
-用 `--target` 指向仓库外的绝对路径时，锁文件里记录绝对路径。
+每行开头是判定结果：
+
+| 结果 | 含义 | 是否写入 |
+| --- | --- | --- |
+| `new` | 目标目录里没有 | 复制整个 skill 目录 |
+| `updated` | 有差异，下面缩进列出 `~` 改动、`+` 新增、`-` 目标里多出的文件 | 整体替换成仓库内容 |
+| `skipped` | 文件内容与可执行位都一致；或目标是指向源目录的软链 | 不写 |
+| `skipped` + 原因 | 目标被占用（软链指向别处、目标不是目录） | 不写，退出码 2 |
+
+同步范围是 skill 整个目录，排除 `.git`、`__pycache__`、`.DS_Store`、`*-workspace` 运行时目录和符号链接。目标目录里本仓库没有的 skill（例如 DSH 自己装的 `find-skills`）只列在「仅 DSH 有」一行，不删除。
+
+`--target <目录>` 换目标目录，`--force` 把占用目标的软链或普通文件换成实体目录。退出码与 `skills.py` 一致：0 成功，1 用法或文件错误，2 有 skill 被跳过。
 
 ## 验证
 
 ```bash
-# 全部用例：10 个真实 GitHub 集成用例 + 7 个离线边界用例
-GITHUB_TOKEN="$(gh auth token)" SKILLS_TEST_PYTHON=/usr/bin/python3 \
-  /usr/local/bin/python3 tools/pys/tests/test_skills.py
+# 全部用例：10 个真实 GitHub 集成用例 + 8 个离线边界用例
+GITHUB_TOKEN="$(gh auth token)" /usr/bin/python3 tools/pys/tests/test_skills.py
 
 # 只跑不联网的边界用例
 /usr/bin/python3 -m unittest -v tools.pys.tests.test_skills.OfflineBoundaryTests
+
+# DSH 同步脚本的离线用例（不读写 ~/.dsh/skills）
+/usr/bin/python3 tools/pys/tests/test_dsh_sync.py
 ```
 
 集成用例在临时目录里铺一份最小项目副本再跑，不会改动本仓库的 `skills/` 与锁文件。`SKILLS_TEST_PYTHON` 指定子进程用哪个解释器（默认 `/usr/bin/python3`），因为本机 Homebrew Python 的证书链不可用。
@@ -167,6 +187,8 @@ export GITHUB_TOKEN="$(gh auth token)"
 **`CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate`**
 
 Homebrew Python 的默认 CA 文件 `/Library/Frameworks/Python.framework/Versions/3.12/etc/openssl/cert.pem` 缺失，任何 HTTPS 都会失败。改用 `/usr/bin/python3`（Apple 自带，用 `/etc/ssl/cert.pem`），或把 `SSL_CERT_FILE` 指向一个有效的 PEM。脚本不会关闭证书校验。
+
+`skills.py` 遇到这个错误会直接打出 `hint:` 一行，说明该换哪个解释器，不用回来翻本节。
 
 **`skill 名 X 在仓库里不唯一`**
 

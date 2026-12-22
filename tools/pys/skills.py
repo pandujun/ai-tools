@@ -2,11 +2,14 @@
 """从 GitHub 公开仓库复制指定 skill 到本仓库，并把来源记入根目录 skills-lock.json 供后续更新。
 
 用法示例:
-  python3 tools/pys/skills.py add https://github.com/mattpocock/skills tdd
-  python3 tools/pys/skills.py add git@github.com:owner/repo.git skill-a skill-b --target custom-skills
-  python3 tools/pys/skills.py update [skill ...] [--check] [--force]
-  python3 tools/pys/skills.py list
-  python3 tools/pys/skills.py remove skill [skill ...] [--force]
+  /usr/bin/python3 tools/pys/skills.py add https://github.com/mattpocock/skills tdd
+  /usr/bin/python3 tools/pys/skills.py add git@github.com:owner/repo.git skill-a skill-b --target custom-skills
+  /usr/bin/python3 tools/pys/skills.py update [skill ...] [--check] [--force]
+  /usr/bin/python3 tools/pys/skills.py list
+  /usr/bin/python3 tools/pys/skills.py remove skill [skill ...] [--force]
+
+解释器: 用 /usr/bin/python3。PATH 上的 Homebrew python3 缺默认 CA 文件，HTTPS 一律
+CERTIFICATE_VERIFY_FAILED；非 macOS 用系统自带的 python3。
 
 退出码: 0 成功；1 用法、解析或网络错误；2 冲突或操作被拒绝（本地有未记录的改动、未知 skill 名等）。
 """
@@ -19,6 +22,7 @@ import os
 import re
 import secrets
 import shutil
+import ssl
 import sys
 import tempfile
 import urllib.error
@@ -65,6 +69,17 @@ class Refusal(Exception):
 
 def short(commit: str) -> str:
     return commit[:10]
+
+
+def cert_hint(exc: BaseException) -> str:
+    """证书链缺失时补一句怎么办：Homebrew Python 没有默认 CA 文件，任何 HTTPS 都会这样失败。"""
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(reason):
+        return (
+            "\n  hint: 当前解释器没有可用的 CA 证书链；改用 /usr/bin/python3，"
+            "或把 SSL_CERT_FILE 指向一个有效的 PEM"
+        )
+    return ""
 
 
 def parse_repo_url(raw: str) -> str:
@@ -147,7 +162,7 @@ class GitHub:
             except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError) as exc:
                 # urllib 解析不了本地证书链时也可能抛 ValueError；归为网络/证书错误而非堆栈崩溃
                 last_error = exc
-        raise FetchError(f"无法访问 {url}: {last_error}")
+        raise FetchError(f"无法访问 {url}: {last_error}{cert_hint(last_error)}")
 
     @staticmethod
     def _http_error(url: str, exc: urllib.error.HTTPError) -> FetchError:
@@ -717,6 +732,11 @@ def cmd_remove(args: argparse.Namespace, client: GitHub) -> int:
 
 
 class _Parser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        # 示例按行排布，默认 HelpFormatter 会把换行折成一段
+        kwargs.setdefault("formatter_class", argparse.RawDescriptionHelpFormatter)
+        super().__init__(*args, **kwargs)
+
     def error(self, message: str) -> None:
         # argparse 默认用退出码 2；本脚本约定 2 留给冲突/拒绝，用法错误统一为 1
         self.print_usage(sys.stderr)
@@ -724,7 +744,18 @@ class _Parser(argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = _Parser(prog="skills.py", description="从 GitHub 公开仓库复制指定 skill，并按 skills-lock.json 更新。")
+    parser = _Parser(
+        prog="skills.py",
+        description="从 GitHub 公开仓库复制指定 skill，并按 skills-lock.json 更新。",
+        epilog=(
+            "示例:\n"
+            "  /usr/bin/python3 tools/pys/skills.py add https://github.com/mattpocock/skills tdd\n"
+            "  /usr/bin/python3 tools/pys/skills.py update --check\n"
+            "\n"
+            "解释器: 用 /usr/bin/python3；PATH 上的 Homebrew python3 缺 CA 文件，HTTPS 会\n"
+            "CERTIFICATE_VERIFY_FAILED。"
+        ),
+    )
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
 
     p_add = sub.add_parser("add", help="安装 skill；已管理的同名 skill 同源时原地刷新")

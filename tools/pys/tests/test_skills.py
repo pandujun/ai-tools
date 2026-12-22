@@ -4,17 +4,19 @@
 集成用例默认用系统 Python（/usr/bin/python3）跑：本机 /usr/local 的 Homebrew Python
 没有可用的 CA 链，对 GitHub 报 CERTIFICATE_VERIFY_FAILED；脚本自身在证书不被信任时
 也会如实返回 1 而不是绕过校验。可用 SKILLS_TEST_PYTHON 指定带可信证书链的解释器。
-运行: python3 tools/pys/tests/test_skills.py
+运行: /usr/bin/python3 tools/pys/tests/test_skills.py
 """
 from __future__ import annotations
 
 import json
 import os
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -329,6 +331,14 @@ class OfflineBoundaryTests(unittest.TestCase):
             os.environ.pop("GITHUB_TOKEN", None)
             if old is not None:
                 os.environ["GITHUB_TOKEN"] = old
+
+    def test_cert_verify_failure_points_at_working_interpreter(self):
+        """PATH 上的 Homebrew python3 没有 CA 文件；报错必须直接告诉用户换成系统 Python。"""
+        hint = self.mod.cert_hint
+        wrapped = urllib.error.URLError(ssl.SSLCertVerificationError("unable to get local issuer certificate"))
+        self.assertIn("/usr/bin/python3", hint(wrapped))
+        self.assertIn("/usr/bin/python3", hint(ValueError("CERTIFICATE_VERIFY_FAILED: _ssl.c:1000")))
+        self.assertEqual(hint(urllib.error.URLError("connection reset by peer")), "")
 
 
 if __name__ == "__main__":

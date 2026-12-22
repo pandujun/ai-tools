@@ -62,7 +62,7 @@
       "target": "skills"
     },
     "find-skills": {
-      "commit": "2a0efa6c45f4e7b550c7e67d7b47b295875cbd8a",
+      "commit": "248fea646fa7fdc2ebee05b7c083550047bc884b",
       "files": {
         "SKILL.md": "f9b871b279ed2af6400435f7f1ed4168e8e2db9f86b94c4baba0a50a235c09a6"
       },

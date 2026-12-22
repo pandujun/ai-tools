@@ -5,6 +5,7 @@ evals/evals.json 里的用例分两类：LLM 行为断言（不自行改 AGENTS.
 跳过、规则可判定性、CLI 退出码口径，以及硬防护的判定边界。
 运行: python3 skills/lesson-capture/tests/test_mistake_review.py
 """
+import os
 import subprocess
 import sys
 import tempfile
@@ -39,6 +40,12 @@ ENTRY_WEAK = (
     "### M-003 改完接口要注意调用方\n"
     "- 规则：注意调用方是否也要改\n"
     "- seen：2026-12-10, 2026-12-11, 2026-12-12\n"
+)
+OBS_ENTRY = (
+    "### OBS-001 怀疑并发下缓存会脏读\n"
+    "- 现象：压测偶发返回旧值，无法稳定复现\n"
+    "- 待定：未定位是否资源竞争\n"
+    "- 首记：2026-12-15\n"
 )
 
 
@@ -103,6 +110,22 @@ class JudgeableTest(unittest.TestCase):
         ok, _ = mr.judgeable("运行 scripts/validate_assets.py 并逐条读错误")
         self.assertTrue(ok)
 
+    def test_keywords_alone_are_not_a_judgement_way(self):
+        """「执行」「路径」这些字眼本身不算判定方式，必须落到命令或具体路径。"""
+        for rule in ("执行时多看看输出结果再说", "路径要写对，不要写错位置"):
+            ok, why = mr.judgeable(rule)
+            self.assertFalse(ok, rule)
+            self.assertIn("未给出具体命令或路径", why)
+
+    def test_backtick_without_command_is_not_enough(self):
+        ok, _ = mr.judgeable("接口签名保持 `一致` 就好，别乱改")
+        self.assertFalse(ok)
+
+    def test_short_rule_rejected(self):
+        ok, why = mr.judgeable("检查 ls 输出")
+        self.assertFalse(ok, why)
+        self.assertIn("过短", why)
+
 
 class CliExitCodeTest(unittest.TestCase):
     def _write(self, d, body):
@@ -152,6 +175,46 @@ class CliExitCodeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = self._run(Path(d) / "MISTAKES.md")
             self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+    def test_bad_seen_date_exits_2(self):
+        """seen 日期非法按解析错误退出 2，不抛堆栈、不当作无待办。"""
+        with tempfile.TemporaryDirectory() as d:
+            bad = ENTRY_SEEN1.replace("seen：2026-12-15", "seen：2026-13-40")
+            r = self._run(self._write(d, bad))
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("解析错误", r.stderr)
+
+    def test_missing_seen_exits_2(self):
+        """缺 seen 的 M 条目不能被静默算成「无待办」。"""
+        with tempfile.TemporaryDirectory() as d:
+            bad = ENTRY_SEEN1.replace("- seen：2026-12-15\n", "")
+            r = self._run(self._write(d, bad))
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("seen", r.stderr)
+
+    def test_bad_today_exits_2(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self._run(self._write(d, ENTRY_SEEN1 + "\n"), "--today", "2026-02-30")
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+    def test_stale_observation_archivable(self):
+        """观察项不计 seen、不进候选；首记满 30 天进可归档清单。"""
+        with tempfile.TemporaryDirectory() as d:
+            p = self._write(d, ENTRY_SEEN1 + "\n" + OBS_ENTRY + "\n")
+            r = self._run(p, "--today", "2026-12-15")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertNotIn("待固化候选", r.stdout)
+            r = self._run(p, "--today", "2027-01-20")
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("可归档观察项", r.stdout)
+            self.assertIn("OBS-001", r.stdout)
+
+    def test_observation_requires_first_date(self):
+        with tempfile.TemporaryDirectory() as d:
+            bad = OBS_ENTRY.replace("- 首记：2026-12-15\n", "")
+            r = self._run(self._write(d, bad + "\n"))
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("首记", r.stderr)
 
 
 SCRIPT_GUARD = Path(__file__).resolve().parent.parent / "scripts" / "guard_target.py"
@@ -259,8 +322,14 @@ class GuardTargetTest(unittest.TestCase):
         def go(d):
             target = d / ".dsh" / "skills" / "x"
             self._build(d, {str(target): "dir"})
-            r = self._guard(target, d)
+            # expanduser 取的是进程 HOME，要和 --home 指向同一目录
+            env = {**os.environ, "HOME": str(d)}
+            r = subprocess.run(
+                [sys.executable, str(SCRIPT_GUARD),
+                 "~/.dsh/skills/x/MISTAKES.md", "--home", str(d)],
+                capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("运行时 skill 根", r.stdout)
         self._t(go)
 
 

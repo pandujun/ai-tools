@@ -6,12 +6,6 @@
 
 ## 未消退
 
-### M-002 跑门禁前先确认解释器是 python 还是 python3
-- 规则：执行前 `command -v python >/dev/null && PY=python || PY=python3`，再用 `$PY scripts/<x>.py` 跑门禁；直接照抄文档里的 `python` 在无该别名的机器上会 `command not found`（exit 127）
-- 原因：按 `AGENTS.md` 门禁行原样执行 `python scripts/validate_assets.py`，本机只有 `python3`，三个脚本全 127 空跑
-- 证据：2026-12-21 本轮改造收尾，`bash: python: command not found` ×3
-- seen：2026-12-21
-
 ### M-001 CI 工作流引用了不进版本库的骨架文件
 - 规则：CI 工作流里每条 `python scripts/<x>.py` 引用的脚本，`git ls-files scripts/<x>.py` 必须有输出、且 `git check-ignore -q scripts/<x>.py` 退出码非 0；任一不满足即 runner 上无此文件，`guard` job 必红（exit 2）
 - 原因：init-project 的 `--gitignore ignore` 模式把骨架生成物逐条写进 `.git/info/exclude`（本仓库第 29–32 行排除了 4 个门禁脚本），但同一模式下生成的 CI 仍引用这些脚本；`self_check()` 只查脚本在磁盘上存在，不查是否被排除，`audit_ignored()` 的关键文件清单也不含 `scripts/*.py`

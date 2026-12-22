@@ -1,0 +1,184 @@
+# Skills
+
+可复用的 Agent skill 集合，以及从 GitHub 公开仓库拉取、更新这些 skill 的工具。
+
+## 仓库结构
+
+```
+.
+├── skills/                 每个子目录是一个 skill，入口是 SKILL.md
+│   ├── lesson-capture/     本仓库自己维护的 skill
+│   └── <name>/             从上游拉取的 skill
+├── tools/pys/
+│   ├── skills.py           拉取 / 更新 skill 的 CLI
+│   └── tests/test_skills.py
+├── skills-lock.json        已管理 skill 的来源、commit 与文件哈希
+├── GLOSSARY.md             领域术语（skill、source、ref、pinned commit…）
+├── AGENTS.md               Agent 工作约定（issue tracker、domain docs 指向）
+├── MISTAKES.md             错题本
+└── docs/agents/            issue tracker 与 domain docs 的消费规则
+```
+
+## 环境要求
+
+- Python 3.9+，只用标准库，无需安装依赖。
+- macOS 上优先用 `/usr/bin/python3`。Homebrew 的 Python 默认 CA 文件常缺失，会报 `CERTIFICATE_VERIFY_FAILED`（见「常见问题」）。
+- 可选：环境变量 `GITHUB_TOKEN`，只从环境变量读取，不写入任何文件。
+
+## 拉取与更新 skill
+
+命令在仓库根执行，`skills-lock.json` 与 `skills/` 都相对仓库根。
+
+```bash
+# 安装（一次可装多个）
+/usr/bin/python3 tools/pys/skills.py add https://github.com/mattpocock/skills tdd grilling
+
+# 查看状态：clean / modified / missing
+/usr/bin/python3 tools/pys/skills.py list
+
+# 检查与更新
+/usr/bin/python3 tools/pys/skills.py update --check    # 只报告，不写入
+/usr/bin/python3 tools/pys/skills.py update            # 更新全部
+/usr/bin/python3 tools/pys/skills.py update tdd        # 只更新指定
+
+# 移除（删目录并清记录）
+/usr/bin/python3 tools/pys/skills.py remove tdd
+```
+
+`repo` 支持 `https://github.com/owner/repo[.git]`、`git@github.com:owner/repo.git`、`github.com/owner/repo`、`owner/repo`。仅支持 GitHub。
+
+### add 的参数
+
+| 参数 | 作用 |
+| --- | --- |
+| `--ref <branch\|tag\|commit>` | 固定版本；省略时跟随默认分支，并把分支名记进锁文件 |
+| `--path <仓库内路径>` | 同名 skill 不唯一或需精确指定时使用，只能配单个 skill 名 |
+| `--target <目录>` | 复制到相对当前目录的哪个位置，默认 `skills/` |
+| `--force` | 目标已存在且非本工具管理、或已被本地修改时强制覆盖 |
+
+同源再次 `add` 等同原地刷新：沿用记录里的 ref 与目标目录，本地干净且上游没变时输出 `unchanged`；异源同名直接拒绝，需先 `remove`。
+
+skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配，未命中再读 frontmatter 的 `name`；仍不唯一则报错并要求 `--path`。复制范围是 skill 整个目录（`SKILL.md`、`scripts/`、`references/`、`agents/` 等），保留可执行位，跳过 `.git`、`__pycache__`、`.DS_Store` 和符号链接、submodule。
+
+### update 的行为
+
+- 记录里的 ref 解析到最新 commit；与锁文件一致且本地干净则输出 `unchanged`，不重复下载。
+- 本地文件与锁文件哈希不一致时默认拒绝，列出差异文件，退出码 2；确认丢弃本地改动再加 `--force`。
+- 目录整个缺失时同样按本地改动处理，`--force` 会按记录的 commit 恢复，输出 `restored`。
+- 单个 skill 拉取或写入失败只跳过它，其余继续，最后以退出码 2 汇总。
+
+### 退出码
+
+| 码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | 用法、地址解析、网络或证书错误 |
+| 2 | 拒绝执行：本地有改动、目标被占用、异源重装、未知 skill 名 |
+
+## 锁文件
+
+`skills-lock.json` 记录每个已管理 skill 的来源与文件哈希，`update` 和 `list` 都依赖它：
+
+```json
+{
+  "version": 1,
+  "skills": {
+    "tdd": {
+      "source": "https://github.com/mattpocock/skills",
+      "ref": "main",
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "path": "skills/engineering/tdd",
+      "target": "skills",
+      "files": { "SKILL.md": "<sha256>", "agents/openai.yaml": "<sha256>" }
+    }
+  }
+}
+```
+
+`path` 是 skill 在上游仓库里的目录，`target` 是本地落点（相对仓库根）。手工删除 skill 目录后 `list` 显示 `missing`，`update --check` 报 `needs repair`；`update` 会把它当作本地改动拒绝，加 `--force` 按锁文件里的 commit 恢复，输出 `restored`。
+
+## 当前包含的 skill
+
+`skills/lesson-capture` 为本仓库自研，其余 16 个来自 `mattpocock/skills`。
+
+| Skill | 用途 |
+| --- | --- |
+| `ask-matt` | 按当前处境推荐该用哪个 skill |
+| `code-review` | 从固定点（commit/branch/tag/merge-base）起审查改动，分标准与规格两路 |
+| `codebase-design` | 设计深模块的共享词汇：接口、接缝、可测试性 |
+| `diagnosing-bugs` | 疑难 bug 与性能回退的诊断循环 |
+| `domain-modeling` | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR |
+| `grill-with-docs` | 追问式打磨方案，同时产出 ADR 与术语表 |
+| `grilling` | 就一个方案、决策或想法持续追问，直到达成共识 |
+| `implement` | 按 spec 或工单实施 |
+| `improve-codebase-architecture` | 扫描可深化的位置，产出可视化报告后逐一追问 |
+| `lesson-capture` | 任务收尾复盘，维护 MISTAKES.md 错题本 |
+| `prototype` | 为回答设计问题而写一次性原型 |
+| `retro` | 对一次编码会话做回顾 |
+| `setup-matt-pocock-skills` | 为本仓库配置 issue tracker、triage 标签、domain docs |
+| `tdd` | 测试驱动开发：red-green-refactor 与集成测试 |
+| `to-spec` | 把当前对话整理成 spec 并发到 issue tracker |
+| `to-tickets` | 把计划或 spec 拆成带依赖的 tracer-bullet 工单 |
+| `writing-for-agents` | 写给 Agent 看的文档：skill、AGENTS.md、CLAUDE.md |
+
+## 在 DSH 中使用
+
+DSH 从 `~/.dsh/skills/<name>/` 加载 skill，本仓库的 `skills/` 是源码目录。两种同步方式：
+
+```bash
+# 直接装到 DSH 目录
+/usr/bin/python3 tools/pys/skills.py add mattpocock/skills tdd --target ~/.dsh/skills
+
+# 或把仓库里的 skill 复制 / 软链过去
+ln -s "$PWD/skills/tdd" ~/.dsh/skills/tdd
+```
+
+用 `--target` 指向仓库外的绝对路径时，锁文件里记录绝对路径。
+
+## 验证
+
+```bash
+# 全部用例：10 个真实 GitHub 集成用例 + 7 个离线边界用例
+GITHUB_TOKEN="$(gh auth token)" SKILLS_TEST_PYTHON=/usr/bin/python3 \
+  /usr/local/bin/python3 tools/pys/tests/test_skills.py
+
+# 只跑不联网的边界用例
+/usr/bin/python3 -m unittest -v tools.pys.tests.test_skills.OfflineBoundaryTests
+```
+
+集成用例在临时目录里铺一份最小项目副本再跑，不会改动本仓库的 `skills/` 与锁文件。`SKILLS_TEST_PYTHON` 指定子进程用哪个解释器（默认 `/usr/bin/python3`），因为本机 Homebrew Python 的证书链不可用。
+
+错题本复盘：
+
+```bash
+/usr/bin/python3 skills/lesson-capture/scripts/mistake_review.py MISTAKES.md
+```
+
+## 常见问题
+
+**`error: GitHub API 限额已用尽`**
+
+匿名限额 60 次/小时/IP，`add` 与 `update` 每个仓库要消耗数次。设 `GITHUB_TOKEN` 提到 5000 次/小时：
+
+```bash
+export GITHUB_TOKEN="$(gh auth token)"
+```
+
+**`CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate`**
+
+Homebrew Python 的默认 CA 文件 `/Library/Frameworks/Python.framework/Versions/3.12/etc/openssl/cert.pem` 缺失，任何 HTTPS 都会失败。改用 `/usr/bin/python3`（Apple 自带，用 `/etc/ssl/cert.pem`），或把 `SSL_CERT_FILE` 指向一个有效的 PEM。脚本不会关闭证书校验。
+
+**`skill 名 X 在仓库里不唯一`**
+
+同一仓库里存在多个同名 `SKILL.md`，用 `--path` 指定目录。
+
+**`skipped X: local changes in ...`**
+
+该 skill 目录被本地改过，与锁文件哈希不符。确认丢弃改动后加 `--force`。
+
+## 约定
+
+- 新增或修改 skill 走 `skills/<name>/SKILL.md`，frontmatter 至少包含 `name` 与 `description`。
+- 上游拉取的 skill 不要直接改；需要定制时先 `remove` 再以新来源维护，或在 `--target` 的独立目录里派生。
+- 工作约定见 `AGENTS.md`，术语见 `GLOSSARY.md`，踩过的坑见 `MISTAKES.md`。
+- CI 只跑 gitleaks 密钥扫描。

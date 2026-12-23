@@ -1,11 +1,13 @@
 # ai-tools
 
-可复用的 AI 开发工具集合。当前包含 Agent skill，以及从 GitHub 公开仓库拉取、更新这些 skill 并同步到 DSH 的工具；后续的 hook 等其他工具也放在本仓库。
+可复用的 AI 开发工具集合。当前包含 Agent skill、全局工作约定模板，以及从 GitHub 公开仓库拉取、更新这些 skill 并同步到 DSH 的工具；后续的 hook 等其他工具也放在本仓库。
 
 ## 仓库结构
 
 ```
 .
+├── agents/
+│   └── global_agents.md    全局工作约定模板（供分发到 ~/.dsh/AGENTS.md）
 ├── skills/                 每个子目录是一个 skill，入口是 SKILL.md
 │   ├── lesson-capture/     本仓库自己维护的 skill
 │   └── <name>/             从上游拉取的 skill
@@ -20,7 +22,13 @@
 └── docs/agents/            issue tracker 与 domain docs 的消费规则
 ```
 
-顶层按工具类别划分：`skills/` 放 skill；后续新增的 hook 等其他工具在仓库根下各占一个独立目录（如 `hooks/`），与 `skills/` 并列；配套脚本放 `tools/`。
+顶层按类别划分：`agents/` 放供其他项目使用的全局工作约定模板，`skills/` 放 skill；后续新增的 hook 等其他工具在仓库根下各占一个独立目录（如 `hooks/`），与 `skills/` 并列；配套脚本放 `tools/`。
+
+## 全局工作约定模板
+
+`agents/global_agents.md` 是给其他项目使用的全局工作约定模板，不适用于本仓库自身；本仓库的约定只看根目录 `AGENTS.md`。模板涵盖适用范围与优先级、先问再做、改动纪律、安全红线、文档维护、工作方式、输出与代码风格。DSH 实际加载 `~/.dsh/AGENTS.md`，模板改动后由维护者分发到该路径才生效；`dsh_sync.py` 只同步 `skills/`，不处理此文件。
+
+模板内写明：项目/目录级 `AGENTS.md` 更具体时优先，可加严但不得放宽模板的安全红线和「先问再做」。「先问再做」是模板中所有要求先向用户确认的情形的统称，必须问的最低清单集中在模板的同名章节。
 
 ## 环境要求
 
@@ -215,5 +223,5 @@ Homebrew Python 的默认 CA 文件 `/Library/Frameworks/Python.framework/Versio
 
 - 新增或修改 skill 走 `skills/<name>/SKILL.md`，frontmatter 至少包含 `name` 与 `description`。
 - 上游拉取的 skill 不要直接改；需要定制时先 `remove` 再以新来源维护，或在 `--target` 的独立目录里派生。
-- 工作约定见 `AGENTS.md`，术语见 `GLOSSARY.md`，踩过的坑见 `MISTAKES.md`。
+- 本仓库的约定见 `AGENTS.md`；`agents/global_agents.md` 是给其他项目用的全局工作约定模板，不约束本仓库，术语见 `GLOSSARY.md`，踩过的坑见 `MISTAKES.md`。
 - CI 只跑 gitleaks 密钥扫描。

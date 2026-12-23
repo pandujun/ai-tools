@@ -49,10 +49,17 @@ class Project:
                 path.chmod(0o755)
         return skill
 
-    def run(self, *args: str) -> subprocess.CompletedProcess:
+    def run(self, *args: str, stdin: str | None = None) -> subprocess.CompletedProcess:
         return subprocess.run(
             [_python(), str(self.root / "tools" / "pys" / "dsh_sync.py"), "--target", str(self.target), *args],
             cwd=self.root, capture_output=True, text=True, timeout=60,
+            input=stdin,
+        )
+
+    def interactive(self, stdin: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [_python(), str(self.root / "tools" / "pys" / "dsh_sync.py")],
+            cwd=self.root, capture_output=True, text=True, timeout=60, input=stdin,
         )
 
     def path(self, *parts: str) -> Path:
@@ -173,6 +180,96 @@ class SyncTests(unittest.TestCase):
         bad = self.project.run("nope")
         self.assertEqual(bad.returncode, 1)
         self.assertIn("仓库里没有这些 skill", bad.stderr)
+
+
+class InteractiveTests(unittest.TestCase):
+    def setUp(self):
+        self.project = Project()
+        self.project.add_skill("demo", {"SKILL.md": "---\nname: demo\ndescription: d\n---\n# demo\n"})
+
+    def tearDown(self):
+        self.project.cleanup()
+
+    def test_menu_quit_and_invalid_choice(self):
+        res = self.project.interactive("9\n0\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("同步预览", res.stdout)
+        self.assertIn("同步到 DSH skill 目录", res.stdout)
+        self.assertIn("无效选择", res.stdout)
+        self.assertIn("再见", res.stdout)
+
+    def test_preview_does_not_write(self):
+        res = self.project.interactive(f"1\n{self.project.target}\n\nn\n0\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("new       demo", res.stdout)
+        self.assertIn("检查模式", res.stdout)
+        self.assertFalse(self.project.path("dsh-skills", "demo").exists())
+
+    def test_sync_writes_then_reports_skipped(self):
+        first = self.project.interactive(f"2\n{self.project.target}\n\nn\n0\n")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn("新增 1", first.stdout)
+        self.assertTrue(self.project.path("dsh-skills", "demo", "SKILL.md").is_file())
+
+        again = self.project.interactive(f"2\n{self.project.target}\ndemo\nn\n0\n")
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertIn("skipped   demo", again.stdout)
+        self.assertIn("新增 0", again.stdout)
+
+    def test_selected_skill_only(self):
+        self.project.add_skill("other", {"SKILL.md": "o\n"})
+        res = self.project.interactive(f"2\n{self.project.target}\ndemo\nn\n0\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertTrue(self.project.path("dsh-skills", "demo", "SKILL.md").is_file())
+        self.assertFalse(self.project.path("dsh-skills", "other").exists())
+
+    def test_unknown_skill_name_is_reported_and_returns_to_menu(self):
+        res = self.project.interactive(f"2\n{self.project.target}\nnope\n0\n")
+        self.assertEqual(res.returncode, 0)
+        self.assertIn("仓库里没有这些 skill: nope", res.stdout)
+        self.assertIn("请选择", res.stdout)
+        self.assertFalse(self.project.path("dsh-skills", "nope").exists())
+
+    def test_blocked_symlink_kept_by_default_and_replaced_with_force(self):
+        elsewhere = self.project.path("elsewhere")
+        elsewhere.mkdir()
+        (elsewhere / "SKILL.md").write_text("other\n", encoding="utf-8")
+        os.symlink(elsewhere, self.project.target / "demo")
+
+        refused = self.project.interactive(f"2\n{self.project.target}\n\nn\n0\n")
+        self.assertEqual(refused.returncode, 0)
+        self.assertIn("skipped   demo", refused.stdout)
+        self.assertTrue((self.project.target / "demo").is_symlink())
+        self.assertEqual((elsewhere / "SKILL.md").read_text(encoding="utf-8"), "other\n")
+
+        forced = self.project.interactive(f"2\n{self.project.target}\n\ny\n0\n")
+        self.assertEqual(forced.returncode, 0, forced.stderr)
+        self.assertFalse((self.project.target / "demo").is_symlink())
+        self.assertIn("name: demo", (self.project.target / "demo" / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_q_returns_to_menu_without_writing(self):
+        res = self.project.interactive(f"2\nq\n1\nq\n0\n")
+        self.assertEqual(res.returncode, 0)
+        self.assertFalse(self.project.path("dsh-skills", "demo").exists())
+        self.assertGreaterEqual(res.stdout.count("请选择"), 3)
+
+    def test_eof_on_prompt_exits_cleanly(self):
+        res = self.project.interactive("")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn("Traceback", res.stderr)
+
+    def test_force_prompt_shows_default_and_reprompts_on_garbage(self):
+        elsewhere = self.project.path("elsewhere")
+        elsewhere.mkdir()
+        (elsewhere / "SKILL.md").write_text("other\n", encoding="utf-8")
+        os.symlink(elsewhere, self.project.target / "demo")
+
+        # 默认是 N：询问强制覆盖时直接回车保持软链；先输入非法值应重问
+        refused = self.project.interactive(f"2\n{self.project.target}\n\nmaybe\n\n0\n")
+        self.assertEqual(refused.returncode, 0, refused.stderr)
+        self.assertIn("[y/N]", refused.stdout)
+        self.assertIn("请输入 y 或 n", refused.stdout)
+        self.assertTrue((self.project.target / "demo").is_symlink())
 
 
 if __name__ == "__main__":

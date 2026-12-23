@@ -157,7 +157,7 @@
       "target": "skills"
     },
     "skill-creator": {
-      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
       "files": {
         "LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
         "SKILL.md": "dcd4803e61e913e6fc27294184cd3a71f09f5e924ff20c8a9a20173e7b3c2bcf",

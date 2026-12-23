@@ -10,8 +10,8 @@
 │   ├── lesson-capture/     本仓库自己维护的 skill
 │   └── <name>/             从上游拉取的 skill
 ├── tools/pys/
-│   ├── skills.py           拉取 / 更新 skill 的 CLI
-│   ├── dsh_sync.py         把 skills/ 同步到 DSH 的 CLI
+│   ├── skills.py           拉取 / 更新 skill 的 CLI（直接运行进交互菜单）
+│   ├── dsh_sync.py         把 skills/ 同步到 DSH 的 CLI（直接运行进交互菜单）
 │   └── tests/              两个 CLI 的测试
 ├── skills-lock.json        已管理 skill 的来源、commit 与文件哈希
 ├── GLOSSARY.md             领域术语（skill、source、ref、pinned commit…）
@@ -26,6 +26,7 @@
 
 - Python 3.9+，只用标准库，无需安装依赖。
 - macOS 上优先用 `/usr/bin/python3`。Homebrew 的 Python 默认 CA 文件常缺失，会报 `CERTIFICATE_VERIFY_FAILED`（见「常见问题」）。
+- 两个脚本的 shebang 指向 `/usr/bin/python3` 且带可执行位，可 `./tools/pys/skills.py`、`./tools/pys/dsh_sync.py` 直接运行。
 - 可选：环境变量 `GITHUB_TOKEN`，只从环境变量读取，不写入任何文件。
 
 ## 拉取与更新 skill
@@ -33,6 +34,9 @@
 命令在仓库根执行，`skills-lock.json` 与 `skills/` 都相对仓库根。
 
 ```bash
+# 交互菜单（不带子命令时进入）
+/usr/bin/python3 tools/pys/skills.py
+
 # 安装（一次可装多个）
 /usr/bin/python3 tools/pys/skills.py add https://github.com/mattpocock/skills tdd grilling
 
@@ -47,6 +51,8 @@
 # 移除（删目录并清记录）
 /usr/bin/python3 tools/pys/skills.py remove tdd
 ```
+
+交互菜单用编号选择操作，输入 `0` 退出；安装时按提示逐项输入仓库、skill 名、ref 与目标目录，留空取默认值，输入 `q` 返回菜单。Y/N 确认提示里大写字母是默认值（如 `[y/N]` 回车为否、`[Y/n]` 回车为是），只接受 `y`/`n`，其他输入会重问。命令行方式与交互菜单共用同一套 `add` / `update` / `list` / `remove` 实现。
 
 `repo` 支持 `https://github.com/owner/repo[.git]`、`git@github.com:owner/repo.git`、`github.com/owner/repo`、`owner/repo`。仅支持 GitHub。
 
@@ -132,6 +138,9 @@ DSH 从 `~/.dsh/skills/<name>/` 加载 skill，本仓库的 `skills/` 是源码�
 命令可在任意目录执行：脚本按自身位置定位仓库根，`--target` 之外的路径都与当前目录无关。
 
 ```bash
+# 交互菜单：1 预览（只报告，不写入）/ 2 同步（写入），不带参数时进入
+/usr/bin/python3 tools/pys/dsh_sync.py
+
 # 同步全部（默认目标 ~/.dsh/skills）
 /usr/bin/python3 tools/pys/dsh_sync.py
 
@@ -141,6 +150,8 @@ DSH 从 `~/.dsh/skills/<name>/` 加载 skill，本仓库的 `skills/` 是源码�
 # 只同步指定 skill
 /usr/bin/python3 tools/pys/dsh_sync.py tdd grilling
 ```
+
+交互菜单里目标目录与 skill 名都可留空取默认（目标默认为 `~/.dsh/skills`，skill 留空同步全部），输入 `q` 返回菜单。带命令行参数运行时仍按原命令行方式执行。
 
 每行开头是判定结果：
 
@@ -158,13 +169,13 @@ DSH 从 `~/.dsh/skills/<name>/` 加载 skill，本仓库的 `skills/` 是源码�
 ## 验证
 
 ```bash
-# 全部用例：10 个真实 GitHub 集成用例 + 8 个离线边界用例
+# 全部用例：11 个真实 GitHub 集成用例 + 8 个离线边界用例 + 6 个交互边界用例
 GITHUB_TOKEN="$(gh auth token)" /usr/bin/python3 tools/pys/tests/test_skills.py
 
 # 只跑不联网的边界用例
 /usr/bin/python3 -m unittest -v tools.pys.tests.test_skills.OfflineBoundaryTests
 
-# DSH 同步脚本的离线用例（不读写 ~/.dsh/skills）
+# DSH 同步脚本的离线用例：9 个命令行用例 + 8 个交互用例（不读写 ~/.dsh/skills）
 /usr/bin/python3 tools/pys/tests/test_dsh_sync.py
 ```
 

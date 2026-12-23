@@ -1,14 +1,17 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """从 GitHub 公开仓库复制指定 skill 到本仓库，并把来源记入根目录 skills-lock.json 供后续更新。
 
+直接运行进入终端交互菜单；带子命令按命令行方式执行。
+
 用法示例:
+  ./tools/pys/skills.py                                           # 交互菜单
   /usr/bin/python3 tools/pys/skills.py add https://github.com/mattpocock/skills tdd
   /usr/bin/python3 tools/pys/skills.py add git@github.com:owner/repo.git skill-a skill-b --target custom-skills
   /usr/bin/python3 tools/pys/skills.py update [skill ...] [--check] [--force]
   /usr/bin/python3 tools/pys/skills.py list
   /usr/bin/python3 tools/pys/skills.py remove skill [skill ...] [--force]
 
-解释器: 用 /usr/bin/python3。PATH 上的 Homebrew python3 缺默认 CA 文件，HTTPS 一律
+解释器: shebang 指向 /usr/bin/python3。PATH 上的 Homebrew python3 缺默认 CA 文件，HTTPS 一律
 CERTIFICATE_VERIFY_FAILED；非 macOS 用系统自带的 python3。
 
 退出码: 0 成功；1 用法、解析或网络错误；2 冲突或操作被拒绝（本地有未记录的改动、未知 skill 名等）。
@@ -731,6 +734,226 @@ def cmd_remove(args: argparse.Namespace, client: GitHub) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# 终端交互模式：编号菜单 + 键盘输入，入口见 main()。
+# ---------------------------------------------------------------------------
+
+
+class ConsoleExit(Exception):
+    """用户在交互输入处按下 Ctrl+C / Ctrl+D：会话正常结束，不打印错误。"""
+
+
+def ask_line(prompt: str) -> str:
+    """读一行输入；Ctrl+C / Ctrl+D 作为正常退出信号，不打印堆栈。"""
+    try:
+        return input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        print()
+        raise ConsoleExit from None
+
+
+def split_tokens(raw: str) -> list[str]:
+    """把「1, 2」「1 2」或「tdd, grilling」拆成 token 列表。"""
+    return [t for t in re.split(r"[\s,，、;；]+", raw.strip()) if t]
+
+
+def is_back(raw: str) -> bool:
+    return raw.strip().lower() in ("b", "back", "q", "quit")
+
+
+def ask_confirm(prompt: str, default: bool = False) -> bool:
+    """Y/N 确认：大写字母是默认值，直接回车取默认，非法输入重问。"""
+    hint = "[Y/n]" if default else "[y/N]"
+    while True:
+        raw = ask_line(f"{prompt} {hint}: ").strip().lower()
+        if not raw:
+            return default
+        if raw in ("y", "yes"):
+            return True
+        if raw in ("n", "no"):
+            return False
+        print("  请输入 y 或 n。")
+
+
+def _prompt_required(prompt: str) -> str | None:
+    """读取必填输入；输入 q / back 返回 None 表示退回菜单。"""
+    while True:
+        raw = ask_line(f"{prompt}（q 返回）: ").strip()
+        if is_back(raw):
+            return None
+        if raw:
+            return raw
+        print("  不能为空，请重新输入。")
+
+
+def _prompt_optional(prompt: str, default: str = "") -> str | None:
+    """读取选填输入；留空取 default，输入 q / back 返回 None 表示退回菜单。"""
+    shown = f"{prompt} [默认 {default if default else '留空'}]"
+    raw = ask_line(f"{shown}（q 返回）: ").strip()
+    if is_back(raw):
+        return None
+    return raw or default
+
+
+def _print_status(skills: dict, root: Path) -> None:
+    if not skills:
+        print("  还没有已管理的 skill。")
+        return
+    width = max(len(name) for name in skills)
+    print(f"  {'名称':<{width}}  {'来源':<28} {'ref':<12} {'commit':<10} 本地状态")
+    for name in sorted(skills):
+        rec = skills[name]
+        src = rec["source"].removeprefix("https://github.com/")
+        dest = target_dir(root, rec["target"], name)
+        if not dest.exists() and not dest.is_symlink():
+            state = "missing"
+        else:
+            state = "modified" if local_changes(dest, rec["files"]) else "clean"
+        print(f"  {name:<{width}}  {src:<28} {rec['ref']:<12} {short(rec['commit']):<10} {state}")
+
+
+def _interactive_show(client: GitHub) -> None:
+    print("\n== 已管理的 skill ==")
+    _print_status(load_lock(REPO_ROOT)["skills"], REPO_ROOT)
+
+
+def _interactive_add(client: GitHub) -> None:
+    print("\n== 安装 / 刷新 skill ==")
+    print("  每步留空表示使用默认值，输入 q 返回菜单。")
+    repo = _prompt_required("GitHub 仓库（owner/repo 或完整地址）")
+    if repo is None:
+        return
+    names_raw = _prompt_required("要安装的 skill 名（空格或逗号分隔，可多个）")
+    if names_raw is None:
+        return
+    names = split_tokens(names_raw)
+    ref = _prompt_optional("ref（分支 / tag / commit，留空跟随默认分支）")
+    if ref is None:
+        return
+    target = _prompt_optional("目标目录（相对当前目录，留空用 skills/）")
+    if target is None:
+        return
+    path: str | None = None
+    if len(names) == 1:
+        raw_path = _prompt_optional("仓库内路径（同名不唯一时才填，留空自动查找）")
+        if raw_path is None:
+            return
+        path = raw_path or None
+    args = argparse.Namespace(
+        repo=repo, skills=names, ref=ref or None, path=path,
+        target=target or DEFAULT_TARGET, force=False,
+    )
+    try:
+        cmd_add(args, client)
+    except Refusal as exc:
+        for line in exc.lines:
+            print(f"  {line}")
+        if "rerun with --force to overwrite" not in "\n".join(exc.lines):
+            return
+        if not ask_confirm("强制覆盖已存在 / 被本地修改的目录？"):
+            print("  已取消，未写入。")
+            return
+        args.force = True
+        try:
+            cmd_add(args, client)
+        except Refusal as exc2:
+            for line in exc2.lines:
+                print(f"  {line}")
+    except SyncError as exc:
+        print(f"  error: {exc}")
+    except OSError as exc:
+        print(f"  error: 文件操作失败: {exc}")
+
+
+def _interactive_update(client: GitHub) -> None:
+    print("\n== 检查 / 更新 skill ==")
+    if not load_lock(REPO_ROOT)["skills"]:
+        print("  还没有已管理的 skill。")
+        return
+    scope = _prompt_optional("更新范围：all 全部 / pick 指定名字", default="all")
+    if scope is None:
+        return
+    if scope.lower() in ("pick", "p", "指定", "选"):
+        names_raw = _prompt_required("要检查 / 更新的 skill 名（空格或逗号分隔）")
+        if names_raw is None:
+            return
+        names = split_tokens(names_raw)
+    elif scope.lower() in ("all", "全部", ""):
+        names = []
+    else:
+        print(f"  error: 无法识别的范围 {scope!r}，请输入 all 或 pick")
+        return
+    check = ask_confirm("只检查不写入？", default=True)
+    force = False
+    if not check:
+        force = ask_confirm("忽略本地改动并按上游强制覆盖？")
+    args = argparse.Namespace(skills=names, check=check, force=force)
+    try:
+        cmd_update(args, client)
+    except SyncError as exc:
+        print(f"  error: {exc}")
+    except OSError as exc:
+        print(f"  error: 文件操作失败: {exc}")
+
+
+def _interactive_remove(client: GitHub) -> None:
+    print("\n== 移除 skill ==")
+    skills = load_lock(REPO_ROOT)["skills"]
+    if not skills:
+        print("  还没有已管理的 skill。")
+        return
+    _print_status(skills, REPO_ROOT)
+    names_raw = _prompt_required("要移除的 skill 名（空格或逗号分隔）")
+    if names_raw is None:
+        return
+    names = split_tokens(names_raw)
+    force = ask_confirm("即使本地有改动也删除？")
+    if not ask_confirm(f"确认删除 {', '.join(names)} 的目录并清除记录？"):
+        print("  已取消。")
+        return
+    args = argparse.Namespace(skills=names, force=force)
+    try:
+        cmd_remove(args, client)
+    except SyncError as exc:
+        print(f"  error: {exc}")
+    except OSError as exc:
+        print(f"  error: 文件操作失败: {exc}")
+
+
+_MENU = [
+    ("1", "列出已管理的 skill 及本地状态", _interactive_show),
+    ("2", "安装 / 刷新 skill（add）", _interactive_add),
+    ("3", "检查 / 更新 skill（update）", _interactive_update),
+    ("4", "移除 skill（remove）", _interactive_remove),
+    ("0", "退出", None),
+]
+
+
+def _print_menu() -> None:
+    print("\n---------- skills.py ----------")
+    for key, label, _ in _MENU:
+        print(f"  {key}. {label}")
+
+
+def interactive_loop(client: GitHub | None = None) -> int:
+    """编号菜单循环：每次操作完成后回到菜单，输入 0 或 EOF 退出。"""
+    client = client or GitHub()
+    try:
+        while True:
+            _print_menu()
+            raw = ask_line("请选择: ").strip()
+            action = next((fn for key, _, fn in _MENU if key == raw), None)
+            if raw == "0":
+                print("  再见。")
+                return 0
+            if action is None:
+                print(f"  无效选择: {raw!r}，请输入 0-4。")
+                continue
+            action(client)
+    except ConsoleExit:
+        return 0
+
+
 class _Parser(argparse.ArgumentParser):
     def __init__(self, *args, **kwargs):
         # 示例按行排布，默认 HelpFormatter 会把换行折成一段
@@ -749,6 +972,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="从 GitHub 公开仓库复制指定 skill，并按 skills-lock.json 更新。",
         epilog=(
             "示例:\n"
+            "  ./tools/pys/skills.py                                           # 交互菜单\n"
             "  /usr/bin/python3 tools/pys/skills.py add https://github.com/mattpocock/skills tdd\n"
             "  /usr/bin/python3 tools/pys/skills.py update --check\n"
             "\n"
@@ -783,7 +1007,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        return interactive_loop()
     args = build_parser().parse_args(argv)
     client = GitHub()
     try:

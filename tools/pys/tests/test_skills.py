@@ -50,6 +50,12 @@ class Project:
             cwd=self.root, capture_output=True, text=True, timeout=timeout,
         )
 
+    def interactive(self, stdin: str, timeout: int = 120) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [_python(), str(self.root / "tools" / "pys" / "skills.py")],
+            cwd=self.root, capture_output=True, text=True, timeout=timeout, input=stdin,
+        )
+
     def lock(self) -> dict:
         return json.loads((self.root / "skills-lock.json").read_text(encoding="utf-8"))
 
@@ -234,6 +240,99 @@ class IntegrationTests(unittest.TestCase):
         bad = self.project.run("add", REPO, "grilling", "--path", "skills/engineering/tdd")
         self.assertEqual(bad.returncode, 1)
         self.assertIn("不是 grilling", bad.stderr)
+
+    def test_interactive_menu_add_list_and_remove(self):
+        added = self.project.interactive(f"2\n{REPO}\ngrilling\n\n\n\n0\n")
+        self.assertEqual(added.returncode, 0, added.stderr)
+        self.assertIn("installed grilling @ ", added.stdout)
+        self.assertTrue(self.project.path("skills", "grilling", "SKILL.md").is_file())
+
+        listed = self.project.interactive("1\n0\n")
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn("grilling", listed.stdout)
+        self.assertIn("clean", listed.stdout)
+
+        removed = self.project.interactive("4\ngrilling\nn\ny\n0\n")
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertIn("removed grilling", removed.stdout)
+        self.assertFalse(self.project.path("skills", "grilling").exists())
+        self.assertEqual(self.project.lock()["skills"], {})
+
+
+class InteractiveBoundaryTests(unittest.TestCase):
+    """交互模式的离线边界：空输入、q 返回、EOF、取消、无效范围。"""
+
+    def setUp(self):
+        self.project = Project()
+
+    def tearDown(self):
+        self.project.cleanup()
+
+    def test_empty_input_at_menu_levels(self):
+        # 第 2 项安装：仓库留空 -> 提示重新输入；skill 留空 -> 重新输入；然后 q 返回
+        res = self.project.interactive("2\n\nq\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("不能为空", res.stdout)
+        self.assertNotIn("Traceback", res.stderr)
+        self.assertFalse(self.project.path("skills", "anything").exists())
+
+    def test_q_at_each_prompt_returns_to_menu(self):
+        res = self.project.interactive(f"2\n{REPO}\nq\n3\nq\n4\nq\n0\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertFalse(self.project.path("skills-lock.json").exists())
+        self.assertGreaterEqual(res.stdout.count("请选择"), 4)
+
+    def test_empty_lock_reports_no_managed_skills(self):
+        res = self.project.interactive("1\n3\n4\n0\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(res.stdout.count("还没有已管理的 skill"), 3)
+
+    def test_invalid_scope_does_not_call_network(self):
+        lock = {"version": 1, "skills": {"demo": {
+            "source": "https://github.com/o/r", "ref": "main", "commit": "0" * 40,
+            "path": "demo", "target": "skills", "files": {}}}}
+        self.project.path("skills-lock.json").write_text(json.dumps(lock), encoding="utf-8")
+        res = self.project.interactive("3\nwhatever\n0\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("无法识别的范围", res.stdout)
+
+    def test_eof_in_prompt_exits_cleanly(self):
+        res = self.project.interactive("2\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn("Traceback", res.stderr)
+
+    def test_invalid_menu_choice_then_quit(self):
+        res = self.project.interactive("abc\n0\n")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("无效选择", res.stdout)
+        self.assertIn("再见", res.stdout)
+
+    def test_confirm_prompt_default_casing_and_reprompt(self):
+        sys.path.insert(0, str(TESTS_DIR.parent))
+        import io
+        import contextlib
+        from unittest.mock import patch
+        import skills as mod
+        prompts: list[str] = []
+        answers = iter(["maybe", "", "Y", "no", ""])
+
+        def fake_input(prompt: str = "") -> str:
+            prompts.append(prompt)
+            return next(answers)
+
+        with patch("builtins.input", side_effect=fake_input), \
+             contextlib.redirect_stdout(io.StringIO()) as out, \
+             contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(mod.ask_confirm("强制覆盖？", default=False))
+            self.assertTrue(mod.ask_confirm("只检查不写入？", default=True))
+            self.assertFalse(mod.ask_confirm("确认删除？", default=True))
+            self.assertFalse(mod.ask_confirm("覆盖？", default=False))
+        printed = out.getvalue()
+        self.assertIn("强制覆盖？ [y/N]: ", prompts)
+        self.assertIn("只检查不写入？ [Y/n]: ", prompts)
+        self.assertIn("确认删除？ [Y/n]: ", prompts)
+        self.assertIn("覆盖？ [y/N]: ", prompts)
+        self.assertIn("请输入 y 或 n", printed)
 
 
 class OfflineBoundaryTests(unittest.TestCase):

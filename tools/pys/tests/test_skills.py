@@ -164,7 +164,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertFalse(self.project.path("skills-lock.json").exists())
 
         self.assertEqual(self.project.run("add", REPO, "grilling").returncode, 0)
-        other = self.project.run("add", "https://github.com/pandujun/skills", "grilling")
+        other = self.project.run("add", "https://github.com/pandujun/ai-tools", "grilling")
         self.assertEqual(other.returncode, 2)
         self.assertIn("already managed from", other.stderr)
         self.assertEqual(self.project.lock()["skills"]["grilling"]["source"], f"https://github.com/{REPO}")
@@ -246,13 +246,13 @@ class OfflineBoundaryTests(unittest.TestCase):
 
     def test_parse_repo_url_forms(self):
         cases = {
-            "https://github.com/pandujun/skills": "pandujun/skills",
-            "https://github.com/pandujun/skills.git": "pandujun/skills",
-            "https://github.com/pandujun/skills/": "pandujun/skills",
-            "http://github.com/PanduJun/Skills": "pandujun/skills",
-            "git@github.com:pandujun/skills.git": "pandujun/skills",
-            "github.com/pandujun/skills": "pandujun/skills",
-            "pandujun/skills": "pandujun/skills",
+            "https://github.com/pandujun/ai-tools": "pandujun/ai-tools",
+            "https://github.com/pandujun/ai-tools.git": "pandujun/ai-tools",
+            "https://github.com/pandujun/ai-tools/": "pandujun/ai-tools",
+            "http://github.com/PanduJun/Ai-Tools": "pandujun/ai-tools",
+            "git@github.com:pandujun/ai-tools.git": "pandujun/ai-tools",
+            "github.com/pandujun/ai-tools": "pandujun/ai-tools",
+            "pandujun/ai-tools": "pandujun/ai-tools",
         }
         for raw, expected in cases.items():
             self.assertEqual(self.mod.parse_repo_url(raw), expected, raw)
@@ -279,13 +279,13 @@ class OfflineBoundaryTests(unittest.TestCase):
     def test_invalid_parent_usage_exits_1_not_argparse_2(self):
         project = Project()
         try:
-            res = project.run("add", "pandujun/skills")
+            res = project.run("add", "pandujun/ai-tools")
             self.assertEqual(res.returncode, 1)
             self.assertIn("usage:", res.stderr)
             res = project.run("add", "a/b", "x", "y", "--path", "p")  # 网络前的用法校验
             self.assertEqual(res.returncode, 1)
             self.assertIn("--path", res.stderr)
-            res = project.run("add", "pandujun/skills", "../evil")
+            res = project.run("add", "pandujun/ai-tools", "../evil")
             self.assertEqual(res.returncode, 1)
             res = project.run("mystery")
             self.assertEqual(res.returncode, 1)

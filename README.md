@@ -1,6 +1,6 @@
-# Skills
+# ai-tools
 
-可复用的 Agent skill 集合，以及从 GitHub 公开仓库拉取、更新这些 skill 的工具。
+可复用的 AI 开发工具集合。当前包含 Agent skill，以及从 GitHub 公开仓库拉取、更新这些 skill 并同步到 DSH 的工具；后续的 hook 等其他工具也放在本仓库。
 
 ## 仓库结构
 
@@ -19,6 +19,8 @@
 ├── MISTAKES.md             错题本
 └── docs/agents/            issue tracker 与 domain docs 的消费规则
 ```
+
+顶层按工具类别划分：`skills/` 放 skill；后续新增的 hook 等其他工具在仓库根下各占一个独立目录（如 `hooks/`），与 `skills/` 并列；配套脚本放 `tools/`。
 
 ## 环境要求
 

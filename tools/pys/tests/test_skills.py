@@ -418,6 +418,70 @@ class OfflineBoundaryTests(unittest.TestCase):
             with self.assertRaises(mod.UsageError, msg=bad_rel):
                 mod.fetch_skill_files(None, "o", "r", "c", tree, "s", seed={"s/SKILL.md": b"md"})
 
+    def test_github_request_retries_incomplete_read(self):
+        import http.client
+        from unittest.mock import patch
+
+        class Response:
+            def __init__(self, body=None, error=None):
+                self.body = body
+                self.error = error
+
+            def read(self):
+                if self.error is not None:
+                    raise self.error
+                return self.body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        incomplete = http.client.IncompleteRead(b"x" * 47954, 17582)
+        with patch.object(
+            self.mod.urllib.request,
+            "urlopen",
+            side_effect=[
+                Response(error=incomplete),
+                Response(body=b'{"sha":"' + b"a" * 40 + b'"}'),
+            ],
+        ) as urlopen:
+            result = self.mod.resolve_commit(self.mod.GitHub(), "o", "r", "main")
+        self.assertEqual(result, ("main", "a" * 40))
+        self.assertEqual(urlopen.call_count, 2)
+
+    def test_github_incomplete_read_is_reported_as_fetch_error(self):
+        import http.client
+        from unittest.mock import patch
+
+        class Response:
+            def __init__(self, error):
+                self.error = error
+
+            def read(self):
+                raise self.error
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        with patch.object(
+            self.mod.urllib.request,
+            "urlopen",
+            side_effect=[
+                Response(http.client.IncompleteRead(b"x" * 1048576)),
+                Response(http.client.IncompleteRead(b"x" * 1048576)),
+            ],
+        ) as urlopen:
+            with self.assertRaises(self.mod.FetchError) as caught:
+                self.mod.resolve_commit(self.mod.GitHub(), "o", "r", "main")
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertIn("无法访问", str(caught.exception))
+        self.assertIn("IncompleteRead", str(caught.exception))
+
     def test_token_only_comes_from_environment(self):
         old = os.environ.pop("GITHUB_TOKEN", None)
         try:

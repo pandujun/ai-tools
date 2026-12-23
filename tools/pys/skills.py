@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -162,8 +163,8 @@ class GitHub:
                     last_error = exc
                     continue
                 raise self._http_error(url, exc) from exc
-            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError) as exc:
-                # urllib 解析不了本地证书链时也可能抛 ValueError；归为网络/证书错误而非堆栈崩溃
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, OSError, ValueError) as exc:
+                # urllib 解析不了本地证书链时也可能抛 ValueError；IncompleteRead 等读取中断归为网络错误而非堆栈崩溃
                 last_error = exc
         raise FetchError(f"无法访问 {url}: {last_error}{cert_hint(last_error)}")
 

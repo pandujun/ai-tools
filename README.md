@@ -116,7 +116,7 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 当前包含的 skill
 
-`skills/lesson-capture`、`skills/dbx-mcp` 为本仓库自研，16 个来自 `mattpocock/skills`，`skill-creator` 来自 `anthropics/skills`。
+`skills/lesson-capture`、`skills/dbx-mcp` 为本仓库自研，16 个来自 `mattpocock/skills`，`skill-creator` 来自 `anthropics/skills`，`ij-debugger` 由 IntelliJ IDEA 插件自带（IntelliJ Debugger MCP skill，目录里带 `.intellij-bundled-skill` 标记）。`ij-debugger` 不进 `skills-lock.json`。
 
 | Skill | 用途 |
 | --- | --- |
@@ -128,6 +128,7 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 | `domain-modeling` | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR |
 | `grill-with-docs` | 追问式打磨方案，同时产出 ADR 与术语表 |
 | `grilling` | 就一个方案、决策或想法持续追问，直到达成共识 |
+| `ij-debugger` | 用 IDE 的 MCP 工具做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律 |
 | `implement` | 按 spec 或工单实施 |
 | `improve-codebase-architecture` | 扫描可深化的位置，产出可视化报告后逐一追问 |
 | `lesson-capture` | 任务收尾复盘，维护 MISTAKES.md 错题本 |
@@ -223,6 +224,6 @@ Homebrew Python 的默认 CA 文件 `/Library/Frameworks/Python.framework/Versio
 ## 约定
 
 - 新增或修改 skill 走 `skills/<name>/SKILL.md`，frontmatter 至少包含 `name` 与 `description`。
-- 上游拉取的 skill 不要直接改；需要定制时先 `remove` 再以新来源维护，或在 `--target` 的独立目录里派生。
+- 上游拉取的 skill 不要直接改；需要定制时先 `remove` 再以新来源维护，或在 `--target` 的独立目录里派生。`ij-debugger` 例外：它不在锁文件里，`remove` 与 `update` 都作用不到，按本仓库自研 skill 维护。
 - 本仓库的约定见 `AGENTS.md`；`agents/global_agents.md` 是给其他项目用的全局工作约定模板，不约束本仓库，术语见 `GLOSSARY.md`，踩过的坑见 `MISTAKES.md`。
 - CI 只跑 gitleaks 密钥扫描。

@@ -116,13 +116,14 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 当前包含的 skill
 
-`skills/lesson-capture` 为本仓库自研，16 个来自 `mattpocock/skills`，`skill-creator` 来自 `anthropics/skills`。
+`skills/lesson-capture`、`skills/dbx-mcp` 为本仓库自研，16 个来自 `mattpocock/skills`，`skill-creator` 来自 `anthropics/skills`。
 
 | Skill | 用途 |
 | --- | --- |
 | `ask-matt` | 按当前处境推荐该用哪个 skill |
 | `code-review` | 从固定点（commit/branch/tag/merge-base）起审查改动，分标准与规格两路 |
 | `codebase-design` | 设计深模块的共享词汇：接口、接缝、可测试性 |
+| `dbx-mcp` | 通过 DBX MCP 查询数据库、看表结构、执行 SQL 的固定流程与错误恢复 |
 | `diagnosing-bugs` | 疑难 bug 与性能回退的诊断循环 |
 | `domain-modeling` | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR |
 | `grill-with-docs` | 追问式打磨方案，同时产出 ADR 与术语表 |

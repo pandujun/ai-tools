@@ -1,0 +1,111 @@
+---
+name: dbx-mcp
+description: 通过 DBX MCP 查询数据库、查看表结构、执行 SQL 或做任何数据库操作时使用。只要用户提到 DBX、数据库连接、查数据、看表、表结构、字段、SQL、执行计划、事务、Redis、MongoDB，或当前会话暴露了 dbx_* 工具，就先加载本 skill；它给出连接/库解析、工具选择、错误恢复和写入确认的固定流程，避免每次新对话靠试错。
+metadata:
+  version: 1.0.0
+---
+
+# DBX MCP 操作规范
+
+DBX MCP 的调用是「连接 + 库 + 工具」三层：服务端按连接 allowlist、数据库范围和 SQL 作用域逐次校验。漏传 `database`、用 `information_schema` 查元数据、用只读工具跑多语句，都会直接报错。先解析目标，再选工具，最后按错误码恢复，能避免大部分试错。
+
+**先记三件事**：
+
+1. 先调 `dbx_list_connections` 拿 `connection_id`。
+2. 再调 `dbx_list_databases` 拿 `database`，之后每次库级调用都显式带上这两个参数。
+3. 元数据用 `dbx_list_tables` / `dbx_describe_table` / `dbx_search_schema` / `dbx_get_schema_context`，不要查 `information_schema`。
+
+## 第一步：解析目标（每次新对话都做）
+
+1. `dbx_list_connections`（无参数）→ 取 `connection_id`、名称、类型、默认库。优先用 `connection_id`，它稳定；`connection_name` 也可以，但必须与列表里的名称完全一致。
+2. `dbx_list_databases(connection_id)` → 取允许访问的库。**只使用返回列表里的库名**；没有列出的库不要尝试。
+3. 如果 `dbx_list_connections` 的 `Database` 列为空，说明连接没有默认库，所有库级工具都必须显式传 `database`；即使有默认库，也建议显式传，避免 `DATABASE_OUT_OF_SCOPE: Database ""`。
+4. 记住 `(connection_id, database)` 这一对，后续所有库级工具都带上。
+
+完成标准：你已拿到一个来自 `dbx_list_connections` 的 `connection_id` 和一个来自 `dbx_list_databases` 的 `database`。没有这两个值，不要调用任何库级工具。
+
+## 第二步：看结构（不要查 information_schema）
+
+DBX 的 SQL 作用域检查会把 `information_schema` 当成「另一个库」，即使 `database` 参数正确，也会报 `DATABASE_OUT_OF_SCOPE: SQL references a database that is not allowed...`。用专用元数据工具或 `SHOW`：
+
+| 目的 | 工具 / 语句 | 必填参数 |
+|---|---|---|
+| 列出表、视图或集合 | `dbx_list_tables` | `connection_id`、`database` |
+| 按关键词搜索表名、列名、注释 | `dbx_search_schema` | `connection_id`、`database`、`keyword` |
+| 表结构：列、类型、主键、可空、默认值、注释 | `dbx_describe_table` | `connection_id`、`database`、`table` |
+| 多表紧凑上下文 | `dbx_get_schema_context` | `connection_id`、`database`；可选 `tables`、`max_tables` |
+| 建表语句 | `dbx_query` 执行 `SHOW CREATE TABLE <table>` | `connection_id`、`database` |
+| 表清单（SQL 方式） | `dbx_query` 执行 `SHOW TABLES` | `connection_id`、`database` |
+| 预估执行计划 | `dbx_explain_query` | `connection_id`、`database`、`sql` |
+
+注意：
+
+- `dbx_get_schema_context` 不传 `tables` 时只返回截断的表清单；要完整清单用 `dbx_list_tables`，要某几张表用 `tables`。
+- `dbx_search_schema` 返回 JSON（`matches`、`scanned_tables`、`table_count`、`truncated`）；`truncated=true` 时缩小 `keyword` 或改用 `dbx_list_tables`。
+- `SHOW CREATE TABLE` 的长文本默认只显示前 200 字符，带 `[chars 0..200; next cell_char_offset=200]`；需要完整定义时传 `cell_char_offset` / `cell_char_limit`。
+
+## 第三步：选对查询工具
+
+| 场景 | 工具 | 说明 |
+|---|---|---|
+| 单条只读 SQL（SELECT / SHOW / DESC / EXPLAIN / WITH） | `dbx_query` | 只读；拒绝写入、DDL、多语句、`EXPLAIN ANALYZE`、锁读 |
+| 单条 SQL，可能写入，或需要通用执行 | `dbx_execute_query` | 受 MCP 权限策略约束；默认 100 行，`max_rows` 1–1000 |
+| 多条语句的脚本 | `dbx_execute_batch` | 按语句返回结果；可选 `continue_on_error`、`use_transaction` |
+| 预估执行计划 | `dbx_explain_query` | 不执行原语句；`timeout_secs` 1–60 |
+| 跨调用保持会话状态（USE / SET / 临时表 / 显式事务） | `dbx_open_session` → `dbx_execute_query` 或 `dbx_execute_batch` 带 `session_id` → `dbx_close_session` | 会话绑定一个连接和库；空闲 30 分钟回收 |
+| 在 DBX 桌面端打开表或展示结果 | `dbx_open_table` / `dbx_execute_and_show` | 只负责 UI 展示，不返回数据行；取数仍用上面的查询工具 |
+
+关键区分：
+
+- `dbx_query` 收到多条语句会报 `READ_ONLY_QUERY_REJECTED: Exactly one SQL statement is allowed`；需要多语句改用 `dbx_execute_batch`。
+- `dbx_execute_and_show` 只返回 `Query sent to DBX`，不要用它取数。
+- `dbx_query` 和 `dbx_execute_query` 都支持 `max_rows`、`timeout_secs`、`cell_char_offset`、`cell_char_limit`；长文本分页读。
+- 写入或 DDL 前先按全局约定向用户确认；不要用只读工具尝试写入，也不要绕过 `SQL_BLOCKED`。
+
+## 第四步：报错按错误码恢复
+
+不要原样重试。先读错误码，按下表处理；同一错误连续两次说明假设错了，回到第一步重新解析目标。完整错误码见 [references/error-recovery.md](references/error-recovery.md)。
+
+| 错误码 / 消息 | 含义 | 处理 |
+|---|---|---|
+| `CONNECTION_NOT_FOUND` | 没传 `connection_id` / `connection_name` | 调 `dbx_list_connections`，用返回的 ID |
+| `DATABASE_OUT_OF_SCOPE: Database ""` | 没传 `database`，或连接没有默认库 | 传 `dbx_list_databases` 返回的库名 |
+| `DATABASE_OUT_OF_SCOPE: SQL references a database...` | SQL 引用了 allowlist 外的库（常见：`information_schema`、跨库表名） | 去掉跨库引用；元数据改用专用工具或 `SHOW`；只查当前库 |
+| `DATABASE_EXECUTION_POLICY_OUT_OF_SCOPE` | 配置了单库执行权限时跨库 SQL | 按库拆分调用 |
+| `READ_ONLY_QUERY_REJECTED` / `READ_ONLY_QUERY_UNSUPPORTED` | `dbx_query` 收到写入、DDL、多语句或锁读 | 只读单句用 `dbx_query`；多语句用 `dbx_execute_batch`；写入用 `dbx_execute_query` 并先确认权限 |
+| `SQL_BLOCKED` | 高风险 SQL 被禁用、需要桌面确认，或确认过期 | 不要重试；告诉用户在 DBX 桌面端确认或调整 MCP 设置 |
+| `PRODUCTION_DATABASE_READ_ONLY` / `PRODUCTION_WRITE_BLOCKED` | 生产库保护 | 停止写入；只做只读查询或让用户调整保护 |
+| `CONNECTION_READ_ONLY` | 连接只读 | 只读查询；写入需用户改连接设置 |
+| `TOOL_OUT_OF_SCOPE` / `CONNECTION_OUT_OF_SCOPE` | 工具或连接不在 MCP 允许范围 | 不要重试；让用户在 DBX 设置 → MCP 中放开 |
+| `QUERY_TIMEOUT` | 查询超时 | 缩小查询范围或加索引；或提高 `timeout_secs`（1–3600） |
+| `DBX_TOOL_ERROR` | 服务端 SQL 错误（语法、表不存在等） | 读消息修 SQL；不要原样重试 |
+| `INVALID_ARGUMENTS` | 参数缺失或非法 | 读消息补齐参数 |
+| `SESSION_CONNECTION_MISMATCH` / `SESSION_DATABASE_MISMATCH` | session 绑定的连接或库与本次不一致 | 用匹配的目标重开 session，或关闭旧 session |
+| `TRANSACTION_UNSUPPORTED` | 显式事务只支持本地原生 MySQL | 改用普通查询，或 `dbx_execute_batch` 的 `use_transaction`（若支持） |
+| `MCP_POLICY_UNAVAILABLE` | 策略暂时不可用 | 稍后重试一次；仍失败告诉用户 |
+
+## 写入与事务
+
+- 任何 INSERT / UPDATE / DELETE / DDL / TRUNCATE、连接增删改、Nacos / Consul 写入、Redis 写命令，先向用户说明目标、SQL 或操作和影响范围，得到确认后再调用。
+- 写入前确认 MCP 权限（只读 / 数据读写 / 完全访问）和连接是否只读；被 `SQL_BLOCKED`、`PRODUCTION_*`、`CONNECTION_READ_ONLY` 拒绝时停下，不要换工具绕过。
+- 显式事务：`dbx_open_session(enable_transactions=true)` → `dbx_begin_transaction` → `dbx_execute_query` 或 `dbx_execute_batch` 带 `session_id` → `dbx_commit_transaction` 或 `dbx_rollback_transaction` → `dbx_close_session`。只支持本地原生 MySQL；`use_transaction` 不能和 `session_id`、`continue_on_error` 同用；MySQL 含 DDL 的批不能用 `use_transaction`。
+- 事务结果不确定（超时、断连、`transaction_outcome=unknown`）时不要重放语句或 COMMIT；告诉用户并关闭会话。
+
+## 工具识别
+
+- 在 DSH 中 DBX 工具可能以 `mcp_<hash>` 暴露，按工具描述里的 `dbx_*` 名称识别；不要因为名字不是 `mcp__dbx__*` 就认为没有 DBX 工具。
+- 工具列表以当前会话实际暴露为准；缺少某个 `dbx_*` 工具，说明被 DBX 设置 → MCP 的能力或白名单关闭，不要用别的工具硬凑。
+
+## 最小示例（只读）
+
+```text
+1. dbx_list_connections {}
+   → 选 connection_id
+2. dbx_list_databases {connection_id}
+   → 选 database
+3. dbx_list_tables {connection_id, database}
+4. dbx_describe_table {connection_id, database, table}
+5. dbx_query {connection_id, database, sql: "SELECT ... LIMIT 20", max_rows: 20}
+```
+
+每一步都带上第一步解析出的 `connection_id` 和第二步解析出的 `database`。

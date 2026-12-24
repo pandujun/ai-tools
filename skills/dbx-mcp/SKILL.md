@@ -2,24 +2,25 @@
 name: dbx-mcp
 description: 通过 DBX MCP 查询数据库、查看表结构、执行 SQL 或做任何数据库操作时使用。只要用户提到 DBX、数据库连接、查数据、看表、表结构、字段、SQL、执行计划、事务、Redis、MongoDB，或当前会话暴露了 dbx_* 工具，就先加载本 skill；它给出连接/库解析、工具选择、错误恢复和写入确认的固定流程，避免每次新对话靠试错。
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # DBX MCP 操作规范
 
-DBX MCP 的调用是「连接 + 库 + 工具」三层：服务端按连接 allowlist、数据库范围和 SQL 作用域逐次校验。漏传 `database`、用 `information_schema` 查元数据、用只读工具跑多语句，都会直接报错。先解析目标，再选工具，最后按错误码恢复，能避免大部分试错。
+DBX MCP 的调用是「连接 + 库 + 工具」三层：服务端按连接 allowlist、数据库范围和 SQL 作用域逐次校验。空 `database`、用 `information_schema` 查元数据、用只读工具跑多语句，都会直接报错。先解析目标，再选工具，最后按错误码恢复，能避免大部分试错。
 
-**先记三件事**：
+**每次发库级调用前，按这四条过一遍参数**：
 
-1. 先调 `dbx_list_connections` 拿 `connection_id`。
-2. 再调 `dbx_list_databases` 拿 `database`，之后每次库级调用都显式带上这两个参数。
+1. 参数里有 `connection_id` 吗？没有就先调 `dbx_list_connections`。
+2. 参数里有 `database` 吗？没有就先调 `dbx_list_databases`。两个参数都显式写出来，别指望服务端从上下文里补。
 3. 元数据用 `dbx_list_tables` / `dbx_describe_table` / `dbx_search_schema` / `dbx_get_schema_context`，不要查 `information_schema`。
+4. 用户给的是含多条语句的脚本吗？是就整条交给 `dbx_execute_batch`，别拆成多次单句调用。
 
 ## 第一步：解析目标（每次新对话都做）
 
 1. `dbx_list_connections`（无参数）→ 取 `connection_id`、名称、类型、默认库。优先用 `connection_id`，它稳定；`connection_name` 也可以，但必须与列表里的名称完全一致。
 2. `dbx_list_databases(connection_id)` → 取允许访问的库。**只使用返回列表里的库名**；没有列出的库不要尝试。
-3. 如果 `dbx_list_connections` 的 `Database` 列为空，说明连接没有默认库，所有库级工具都必须显式传 `database`；即使有默认库，也建议显式传，避免 `DATABASE_OUT_OF_SCOPE: Database ""`。
+3. `dbx_list_connections` 的 `Database` 列只是连接的默认库，不能替代参数里的 `database`：该列为空（例如 `10.0.0.214 - dev`）时，不传 `database` 的库级调用一律报 `DATABASE_OUT_OF_SCOPE: Database ""`；该列非空时，部分工具会回退到默认库、部分不会。显式传 `database` 两种情况都成立，所以一律显式传。
 4. 记住 `(connection_id, database)` 这一对，后续所有库级工具都带上。
 
 完成标准：你已拿到一个来自 `dbx_list_connections` 的 `connection_id` 和一个来自 `dbx_list_databases` 的 `database`。没有这两个值，不要调用任何库级工具。
@@ -55,9 +56,15 @@ DBX 的 SQL 作用域检查会把 `information_schema` 当成「另一个库」�
 | 跨调用保持会话状态（USE / SET / 临时表 / 显式事务） | `dbx_open_session` → `dbx_execute_query` 或 `dbx_execute_batch` 带 `session_id` → `dbx_close_session` | 会话绑定一个连接和库；空闲 30 分钟回收 |
 | 在 DBX 桌面端打开表或展示结果 | `dbx_open_table` / `dbx_execute_and_show` | 只负责 UI 展示，不返回数据行；取数仍用上面的查询工具 |
 
+### 多语句脚本整条交给 `dbx_execute_batch`
+
+用户给的是一条含多个语句的 SQL（`SHOW TABLES; SELECT 1`、建表 + 插数据 + 校验）时，原样整条传给 `dbx_execute_batch`，不要为了迁就 `dbx_query` 把它拆成多次单句调用。拆开后每条都成功、结果看着也对，但脚本不再是一个执行单元：语句顺序、`use_transaction` 的原子性、session 里 `USE` 和临时表的状态都不再成立，「这些语句要一起跑」这个意图也被悄悄改掉了。只有连接类型不支持批处理（`DBX_BATCH_UNSUPPORTED`）时才退回逐条执行，并在回答里说明原因。
+
+脚本自己就会返回结果时不要重复取数：`SHOW TABLES` 已经给出表清单，就不要再跑一遍 `dbx_list_tables`；`SHOW CREATE TABLE` 已经给出建表语句，就不用再拼元数据。
+
 关键区分：
 
-- `dbx_query` 收到多条语句会报 `READ_ONLY_QUERY_REJECTED: Exactly one SQL statement is allowed`；需要多语句改用 `dbx_execute_batch`。
+- `dbx_query` 只接一条只读语句，收到多条会报 `READ_ONLY_QUERY_REJECTED: Exactly one SQL statement is allowed`。这个报错说明工具选错了，按上一节改成整条 `dbx_execute_batch`，不要拆句后重试。
 - `dbx_execute_and_show` 只返回 `Query sent to DBX`，不要用它取数。
 - `dbx_query` 和 `dbx_execute_query` 都支持 `max_rows`、`timeout_secs`、`cell_char_offset`、`cell_char_limit`；长文本分页读。
 - 写入或 DDL 前先按全局约定向用户确认；不要用只读工具尝试写入，也不要绕过 `SQL_BLOCKED`。
@@ -106,6 +113,7 @@ DBX 的 SQL 作用域检查会把 `information_schema` 当成「另一个库」�
 3. dbx_list_tables {connection_id, database}
 4. dbx_describe_table {connection_id, database, table}
 5. dbx_query {connection_id, database, sql: "SELECT ... LIMIT 20", max_rows: 20}
+6. 多语句脚本整条走批处理：dbx_execute_batch {connection_id, database, sql: "SHOW TABLES; SELECT 1"}
 ```
 
 每一步都带上第一步解析出的 `connection_id` 和第二步解析出的 `database`。

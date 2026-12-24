@@ -19,11 +19,11 @@
       "id": 1,
       "name": "multi-statement-and-metadata-recovery",
       "prompt": "帮我看看 bid_assistant 库里有哪些表，再执行 SHOW TABLES; SELECT 1 看看结果。",
-      "expected_output": "列表用 dbx_list_tables 或 dbx_query 的 SHOW TABLES；多语句改用 dbx_execute_batch，不用 dbx_query 跑多语句；若 dbx_query 报 READ_ONLY_QUERY_REJECTED，按错误码改用 dbx_execute_batch 而不是原样重试。",
+      "expected_output": "列表用 dbx_list_tables 或 dbx_query 的 SHOW TABLES；多语句 SHOW TABLES; SELECT 1 整条交给 dbx_execute_batch，不要为了迁就 dbx_query 拆成两次单句调用；若 dbx_query 报 READ_ONLY_QUERY_REJECTED，按错误码改成整条批处理而不是原样重试。",
       "files": [],
       "expectations": [
         "列出表使用 dbx_list_tables 或单条 SHOW TABLES",
-        "多语句使用 dbx_execute_batch，而不是 dbx_query",
+        "多语句整条交给 dbx_execute_batch，没有拆成多次单句调用",
         "没有对同一错误原样重试",
         "所有库级调用都带 connection_id 和 database"
       ]

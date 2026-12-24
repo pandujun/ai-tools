@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import urllib.error
 from pathlib import Path
 
@@ -481,6 +482,72 @@ class OfflineBoundaryTests(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 2)
         self.assertIn("无法访问", str(caught.exception))
         self.assertIn("IncompleteRead", str(caught.exception))
+
+    def test_update_skips_unreachable_skill_and_continues_others(self):
+        import argparse
+        import contextlib
+        import io
+        import hashlib
+
+        mod = self.mod
+        old_sha, new_sha = "a" * 40, "b" * 40
+        old_content = b"old good\n"
+        with tempfile.TemporaryDirectory(prefix="skills-update-") as tmp:
+            root = Path(tmp)
+            for name, content in (("bad", b"bad skill\n"), ("good", old_content)):
+                skill_dir = root / "skills" / name
+                skill_dir.mkdir(parents=True)
+                (skill_dir / "SKILL.md").write_bytes(content)
+            lock = {"version": 1, "skills": {
+                "bad": {
+                    "source": "https://github.com/o/bad", "ref": "main", "commit": old_sha,
+                    "path": "skills/bad", "target": "skills",
+                    "files": {"SKILL.md": hashlib.sha256(b"bad skill\n").hexdigest()},
+                },
+                "good": {
+                    "source": "https://github.com/o/good", "ref": "main", "commit": old_sha,
+                    "path": "skills/good", "target": "skills",
+                    "files": {"SKILL.md": hashlib.sha256(old_content).hexdigest()},
+                },
+            }}
+            (root / "skills-lock.json").write_text(json.dumps(lock), encoding="utf-8")
+
+            class FakeGitHub:
+                def get_json(self, url: str):
+                    if "/repos/o/bad/" in url:
+                        raise mod.FetchError(f"无法访问 {url}: IncompleteRead(1111119 bytes read, 30575 more expected)")
+                    if "/commits/" in url:
+                        return {"sha": new_sha}
+                    if "/git/trees/" in url:
+                        return {"tree": [{"path": "skills/good/SKILL.md", "type": "blob", "mode": "100644", "sha": "x"}]}
+                    raise AssertionError(url)
+
+                def get_raw(self, owner: str, repo: str, commit: str, path: str) -> bytes:
+                    self.seen = (owner, repo, commit, path)
+                    return b"new good\n"
+
+            args = argparse.Namespace(skills=[], check=False, force=True)
+            out, err = io.StringIO(), io.StringIO()
+            with unittest.mock.patch.object(mod, "REPO_ROOT", root), \
+                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = mod.cmd_update(args, FakeGitHub())
+            self.assertEqual(code, 2)
+            self.assertIn("updated good ", out.getvalue())
+            self.assertIn("skipped bad:", err.getvalue())
+            self.assertIn("IncompleteRead", err.getvalue())
+            saved = json.loads((root / "skills-lock.json").read_text(encoding="utf-8"))["skills"]
+            self.assertEqual(saved["bad"]["commit"], old_sha)
+            self.assertEqual(saved["good"]["commit"], new_sha)
+            self.assertEqual((root / "skills" / "good" / "SKILL.md").read_bytes(), b"new good\n")
+            self.assertEqual((root / "skills" / "bad" / "SKILL.md").read_bytes(), b"bad skill\n")
+
+            # --check 遇到单源不可达也要继续检查后面的 skill
+            out = io.StringIO()
+            with unittest.mock.patch.object(mod, "REPO_ROOT", root), \
+                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = mod.cmd_update(argparse.Namespace(skills=[], check=True, force=False), FakeGitHub())
+            self.assertEqual(code, 2)
+            self.assertIn("unchanged good ", out.getvalue())
 
     def test_token_only_comes_from_environment(self):
         old = os.environ.pop("GITHUB_TOKEN", None)

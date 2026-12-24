@@ -638,9 +638,13 @@ def cmd_update(args: argparse.Namespace, client: GitHub) -> int:
     for name in selected:
         rec = skills[name]
         owner, repo = parse_repo_url(rec["source"]).split("/")
-        _, new_commit = resolver.commit(owner, repo, rec["ref"])
         old_commit = rec["commit"]
         dest = target_dir(root, rec["target"], name)
+        try:
+            _, new_commit = resolver.commit(owner, repo, rec["ref"])
+        except (FetchError, OSError) as exc:
+            refusals.append(f"skipped {name}: {exc}")
+            continue
         changes = local_changes(dest, rec["files"]) if (dest.exists() or dest.is_symlink()) else ["missing: directory"]
         if args.check:
             if new_commit != old_commit:

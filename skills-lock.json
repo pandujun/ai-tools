@@ -72,7 +72,7 @@
       "target": "skills"
     },
     "grill-with-docs": {
-      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
       "files": {
         "SKILL.md": "7de372c13488f1ee96cc11cd8907b56b6809cc93eef776eeddd37de6b6cbe3fe",
         "agents/openai.yaml": "94cd0ab161fb468a836349f5ed482ba58ce8e709a05c57ce533d739dbd35cca9"

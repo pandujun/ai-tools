@@ -32,10 +32,14 @@
 
 ## 策略与安全
 
+高危调用的正常路径是阻塞等待确认：调用发出后 DBX 弹窗，用户批准后同一调用直接返回执行结果，不需要重试。只有弹窗挂不到当前请求时才会返回排队提示并要求重试同一调用。标注 † 的消息取自 DBX 0.6.84 二进制字符串，未实测触发。
+
 | 错误码 / 消息 | 常见原因 | 处理 |
 |---|---|---|
 | `SQL_BLOCKED: High-risk SQL is disabled in DBX MCP settings.` | 高风险 SQL 被禁用 | 不要重试；告诉用户在 DBX 设置 → MCP 调整权限或改用低风险写法 |
-| `SQL_BLOCKED: This high-risk call requires confirmation.` | 需要桌面端人工确认 | 告诉用户在 DBX 桌面端确认；不要绕过 |
+| `SQL_BLOCKED: High-risk SQL exceeds the effective MCP permission.`† | 权限级别不够：DDL / TRUNCATE / 无有效条件的 UPDATE、DELETE 需要「完全访问」 | 不要重试；让用户把目标库或连接的 MCP 权限提到「完全访问」 |
+| `SQL_BLOCKED: This high-risk call requires confirmation.` | 确认未完成：被拒绝、等待超时，或弹窗挂不到当前请求 | 告诉用户在 DBX 桌面端确认，然后重试同一调用；不要绕过 |
+| `Queued high-risk SQL requires confirmation. Retry the call.`† | 弹窗未能附着到当前请求 | 用户确认后重试同一调用 |
 | `SQL_BLOCKED: Approval expired or does not match this request.` | 确认过期或请求已变化 | 重新发起并让用户确认当前请求 |
 | `PRODUCTION_DATABASE_READ_ONLY: SQL write targeting production scope is blocked.` | 生产库只读保护 | 停止写入；只做只读查询或让用户调整生产保护 |
 | `PRODUCTION_WRITE_BLOCKED` | 生产库写入被阻止 | 同上 |

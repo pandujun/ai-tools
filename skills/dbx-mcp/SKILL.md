@@ -2,7 +2,7 @@
 name: dbx-mcp
 description: 通过 DBX MCP 查询数据库、查看表结构、执行 SQL 或做任何数据库操作时使用。只要用户提到 DBX、数据库连接、查数据、看表、表结构、字段、SQL、执行计划、事务、Redis、MongoDB，或当前会话暴露了 dbx_* 工具，就先加载本 skill；它给出连接/库解析、工具选择、错误恢复和写入确认的固定流程，避免每次新对话靠试错。
 metadata:
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 # DBX MCP 操作规范
@@ -80,7 +80,8 @@ DBX 的 SQL 作用域检查会把 `information_schema` 当成「另一个库」�
 | `DATABASE_OUT_OF_SCOPE: SQL references a database...` | SQL 引用了 allowlist 外的库（常见：`information_schema`、跨库表名） | 去掉跨库引用；元数据改用专用工具或 `SHOW`；只查当前库 |
 | `DATABASE_EXECUTION_POLICY_OUT_OF_SCOPE` | 配置了单库执行权限时跨库 SQL | 按库拆分调用 |
 | `READ_ONLY_QUERY_REJECTED` / `READ_ONLY_QUERY_UNSUPPORTED` | `dbx_query` 收到写入、DDL、多语句或锁读 | 只读单句用 `dbx_query`；多语句用 `dbx_execute_batch`；写入用 `dbx_execute_query` 并先确认权限 |
-| `SQL_BLOCKED` | 高风险 SQL 被禁用、需要桌面确认，或确认过期 | 不要重试；告诉用户在 DBX 桌面端确认或调整 MCP 设置 |
+| `SQL_BLOCKED: High-risk SQL exceeds the effective MCP permission.`† | 权限级别不够：DDL / TRUNCATE / 无有效条件的 UPDATE、DELETE 需要「完全访问」 | 不要重试；让用户把目标库或连接的 MCP 权限提到「完全访问」 |
+| `SQL_BLOCKED` 其他文案 | 高风险被禁用、确认被拒或超时、确认过期 | 按 [references/error-recovery.md](references/error-recovery.md) 的具体文案处理；需要确认时让用户在 DBX 桌面端确认后重试同一调用 |
 | `PRODUCTION_DATABASE_READ_ONLY` / `PRODUCTION_WRITE_BLOCKED` | 生产库保护 | 停止写入；只做只读查询或让用户调整保护 |
 | `CONNECTION_READ_ONLY` | 连接只读 | 只读查询；写入需用户改连接设置 |
 | `TOOL_OUT_OF_SCOPE` / `CONNECTION_OUT_OF_SCOPE` | 工具或连接不在 MCP 允许范围 | 不要重试；让用户在 DBX 设置 → MCP 中放开 |
@@ -91,9 +92,13 @@ DBX 的 SQL 作用域检查会把 `information_schema` 当成「另一个库」�
 | `TRANSACTION_UNSUPPORTED` | 显式事务只支持本地原生 MySQL | 改用普通查询，或 `dbx_execute_batch` 的 `use_transaction`（若支持） |
 | `MCP_POLICY_UNAVAILABLE` | 策略暂时不可用 | 稍后重试一次；仍失败告诉用户 |
 
+† 消息取自 DBX 0.6.84 二进制字符串，未实测触发；其余条目为实测或文档确认。
+
 ## 写入与事务
 
 - 任何 INSERT / UPDATE / DELETE / DDL / TRUNCATE、连接增删改、Nacos / Consul 写入、Redis 写命令，先向用户说明目标、SQL 或操作和影响范围，得到确认后再调用。
+- 高危调用会阻塞等待桌面确认：调用发出后 DBX 弹出确认框，用户批准后同一调用直接返回执行结果，不需要重试。发起前先告诉用户「马上会弹窗，请点确认」，并给足 `timeout_secs`，不要把等待当成卡死。
+- 已在对话里向用户确认过的高危操作，DBX 弹窗还会再确认一次，这是预期行为，不是失败。
 - 写入前确认 MCP 权限（只读 / 数据读写 / 完全访问）和连接是否只读；被 `SQL_BLOCKED`、`PRODUCTION_*`、`CONNECTION_READ_ONLY` 拒绝时停下，不要换工具绕过。
 - 显式事务：`dbx_open_session(enable_transactions=true)` → `dbx_begin_transaction` → `dbx_execute_query` 或 `dbx_execute_batch` 带 `session_id` → `dbx_commit_transaction` 或 `dbx_rollback_transaction` → `dbx_close_session`。只支持本地原生 MySQL；`use_transaction` 不能和 `session_id`、`continue_on_error` 同用；MySQL 含 DDL 的批不能用 `use_transaction`。
 - 事务结果不确定（超时、断连、`transaction_outcome=unknown`）时不要重放语句或 COMMIT；告诉用户并关闭会话。

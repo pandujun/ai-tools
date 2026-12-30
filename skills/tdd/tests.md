@@ -1,17 +1,22 @@
 # Good and Bad Tests
 
+The Java examples below use JUnit 5, AssertJ, and Mockito; domain names and SQL schemas are illustrative. Choose versions and dependencies from the project under test.
+
 ## Good Tests
 
 **Integration-style**: Test through real interfaces, not mocks of internal parts.
 
-```typescript
+```java
 // GOOD: Tests observable behavior
-test("user can checkout with valid cart", async () => {
-  const cart = createCart();
-  cart.add(product);
-  const result = await checkout(cart, paymentMethod);
-  expect(result.status).toBe("confirmed");
-});
+@Test
+void userCanCheckoutWithValidCart() {
+  Cart cart = new Cart();
+  cart.add(new Product("book", new BigDecimal("15.00")));
+
+  CheckoutResult result = checkout.checkout(cart, PaymentMethod.CARD);
+
+  assertThat(result.status()).isEqualTo(CheckoutStatus.CONFIRMED);
+}
 ```
 
 Characteristics:
@@ -26,13 +31,18 @@ Characteristics:
 
 **Implementation-detail tests**: Coupled to internal structure.
 
-```typescript
+```java
 // BAD: Tests implementation details
-test("checkout calls paymentService.process", async () => {
-  const mockPayment = jest.mock(paymentService);
-  await checkout(cart, payment);
-  expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
-});
+@Test
+void checkoutCallsPricingServiceCalculate() {
+  PricingService pricing = mock(PricingService.class);
+  when(pricing.calculate(any())).thenReturn(new BigDecimal("15.00"));
+  CheckoutService checkout = new CheckoutService(pricing);
+
+  checkout.checkout(cart, PaymentMethod.CARD);
+
+  verify(pricing).calculate(cart);
+}
 ```
 
 Red flags:
@@ -42,36 +52,109 @@ Red flags:
 - Asserting on call counts/order
 - Test breaks when refactoring without behavior change
 - Test name describes HOW not WHAT
-- Verifying through external means instead of interface
+- Verifying Service behavior with a database query instead of the public result
 
-```typescript
-// BAD: Bypasses interface to verify
-test("createUser saves to database", async () => {
-  await createUser({ name: "Alice" });
-  const row = await db.query("SELECT * FROM users WHERE name = ?", ["Alice"]);
-  expect(row).toBeDefined();
-});
+```java
+// BAD: Service behavior is inferred from database state
+@Test
+void createUserSavesToDatabase() {
+  userService.create("Alice");
 
-// GOOD: Verifies through interface
-test("createUser makes user retrievable", async () => {
-  const user = await createUser({ name: "Alice" });
-  const retrieved = await getUser(user.id);
-  expect(retrieved.name).toBe("Alice");
-});
+  Integer count = jdbcTemplate.queryForObject(
+      "SELECT COUNT(*) FROM users WHERE name = ?", Integer.class, "Alice");
+
+  assertThat(count).isEqualTo(1);
+}
+
+// GOOD: Verifies the Service's observable behavior through its interface
+@Test
+void createUserMakesUserRetrievable() {
+  User created = userService.create("Alice");
+
+  User retrieved = userService.get(created.id());
+
+  assertThat(retrieved.name()).isEqualTo("Alice");
+}
+```
+
+**Persistence contracts are the exception.** Service behavior tests assert through the Service interface. For Mapper/XML SQL and rules that only the database can prove—logical deletion, tenant isolation, optimistic locking, and unique constraints—assert database state on Testcontainers or a real MySQL database. Keep the production SQL dialect and schema under test.
+
+```java
+// GOOD: A Mapper contract verifies the persisted row on a real database
+@Test
+void deleteByIdMarksRowDeleted() {
+  jdbcTemplate.update(
+      "INSERT INTO orders (id, deleted, tenant_id, version) VALUES (?, 0, ?, 0)",
+      1L, "tenant-a");
+
+  orderMapper.deleteById(1L);
+
+  Integer deleted = jdbcTemplate.queryForObject(
+      "SELECT deleted FROM orders WHERE id = ? AND tenant_id = ?",
+      Integer.class, 1L, "tenant-a");
+  assertThat(deleted).isEqualTo(1);
+}
 ```
 
 **Tautological tests**: Expected value restates the implementation, so the test passes by construction.
 
-```typescript
-// BAD: Expected value is recomputed the way the code computes it
-test("calculateTotal sums line items", () => {
-  const items = [{ price: 10 }, { price: 5 }];
-  const expected = items.reduce((sum, i) => sum + i.price, 0);
-  expect(calculateTotal(items)).toBe(expected);
-});
+```java
+// BAD: Expected value is recomputed with the same BigDecimal reduction
+BigDecimal expected = items.stream()
+    .map(LineItem::price)
+    .reduce(BigDecimal.ZERO, BigDecimal::add);
+assertThat(calculateTotal(items)).isEqualByComparingTo(expected);
 
 // GOOD: Expected value is an independent, known literal
-test("calculateTotal sums line items", () => {
-  expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
-});
+List<LineItem> items = List.of(
+    new LineItem(new BigDecimal("10.00")),
+    new LineItem(new BigDecimal("5.00")));
+assertThat(calculateTotal(items)).isEqualByComparingTo("15.00");
 ```
+
+## Java 测试栈
+
+- **JUnit 5 + AssertJ + Mockito**：JUnit 5 组织测试生命周期，AssertJ 表达可读断言，Mockito 只用于隔离外部系统边界；不要用 Mockito mock 自己的内部协作者或 Mapper 来代替 SQL 测试。
+- **Spring Boot Test**：`@WebMvcTest` 用于 controller/web 层切片，通常配合 MockMvc；`@SpringBootTest` 用于需要跨层协作的集成测试；`@MybatisTest` 或其他 MyBatis 测试切片取决于所用 starter 与版本，不提供时用 `@SpringBootTest` 配测试配置。优先用最小切片，只有确实需要时才启动完整上下文。
+- **Testcontainers / 真实数据库**：Mapper/XML SQL、逻辑删除、租户隔离、乐观锁、唯一约束及其他持久层契约，优先使用与生产一致的 MySQL 容器或真实数据库。H2 的 MySQL 兼容模式不等同于 MySQL，不能证明方言相关 SQL、锁行为、约束错误或排序/函数行为一致。
+
+构建命令是参考示例，不是项目固定命令；按项目选择 Maven 或 Gradle、wrapper 和实际模块：
+
+```bash
+# Maven（模块目录内执行，或用 -pl <module>）
+mvn test -Dtest=CheckoutTest
+
+# Gradle（使用仓库 wrapper 时用 ./gradlew；任务名按模块调整）
+./gradlew :<module>:test --tests "com.example.CheckoutTest"
+```
+
+### Java 示例要点
+
+**`BigDecimal`**：金额和精确小数用 `new BigDecimal("0.10")` 这样的字符串构造，不用 `double` 构造。`BigDecimal.equals` 会比较 scale，断言数值通常用 AssertJ 的 `isEqualByComparingTo`；舍入模式和业务 scale 要显式定义。
+
+**注入 `Clock`**：业务代码不要直接调用 `LocalDateTime.now()`。通过构造器注入 `Clock`，生产环境显式提供所需时区的系统时钟，测试用固定时钟：
+
+```java
+final class OrderService {
+  private final Clock clock;
+
+  OrderService(Clock clock) {
+    this.clock = clock;
+  }
+
+  LocalDateTime orderTime() {
+    return LocalDateTime.now(clock);
+  }
+}
+
+Clock fixed = Clock.fixed(
+    Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
+OrderService service = new OrderService(fixed);
+assertThat(service.orderTime()).isEqualTo(LocalDateTime.of(2026, 1, 1, 0, 0));
+```
+
+**`@Transactional` 测试回滚**：Spring 管理的测试方法或测试类标注 `@Transactional` 后，默认在测试结束时回滚事务，适合需要数据库且不依赖提交结果的测试。`RANDOM_PORT` 的真实 HTTP 请求、异步线程、显式提交的事务以及 Testcontainers 外部写入不在测试事务控制内，应使用唯一测试数据并显式清理；它不能替代容器生命周期管理。
+
+**H2 与 MySQL 方言差异**：两者在类型、函数、upsert/insert-ignore、JSON、排序规则、锁与隔离级别、DDL 和约束报错上可能不同。H2 可用于与 MySQL 语义无关的快速测试；涉及生产方言或持久层契约时改用 Testcontainers/真实 MySQL。
+
+**Spring context 缓存**：Spring 按测试上下文配置缓存 `ApplicationContext`，相同切片、配置、profile 和上下文定制器可以复用。不同的 `@MockBean`/`@MockitoBean`（按 Spring Boot 版本选择）、测试属性、profile 或定制器组合会创建新上下文并重复启动；优先复用最小切片和稳定配置，避免为每个测试随意改上下文键。

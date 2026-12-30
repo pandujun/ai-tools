@@ -47,7 +47,7 @@ WEAK_WORDS = ("注意", "尽量", "适当", "合理", "小心", "关注一下")
 # 或含分隔符的路径 / 带常见后缀的文件名，避免「执行」「路径」这类字眼本身被当成判定方式。
 COMMAND_SPAN = re.compile(r"`\s*[A-Za-z][\w./-]*(?:\s+[^`]*)?`")
 PATH_TOKEN = re.compile(
-    r"(?<![\w.-])(?:[\w.-]+/)+[\w.-]+|(?<![\w.-])[\w-]+\.(?:py|sh|md|json|ya?ml|txt|js|ts)\b")
+    r"(?<![\w.-])(?:[\w.-]+/)+[\w.-]+|(?<![\w.-])[\w.-]*[\w-]\.(?:py|sh|md|json|ya?ml|txt|js|ts|java|xml|gradle|kts|sql|properties|kt)\b")
 
 
 def parse_today(s):

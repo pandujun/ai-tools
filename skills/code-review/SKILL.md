@@ -8,9 +8,9 @@ Two-axis review of the changes since a fixed point the user supplies:
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window. If the host supports parallel sub-agents, use them; otherwise execute the two axes sequentially and explain this to the user.
 
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker should have been provided to you. If not, tell the user to load the `setup-project-skills` skill (or prompt the user to invoke it).
 
 ## Process
 
@@ -26,14 +26,25 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.), fetched via the workflow in the tracker doc.
+1. Issue references in the commit messages (`#123`, `Closes #45`, etc.), fetched via the workflow in the tracker doc. The repo may not use GitHub or GitLab — use whatever tracker the project documents.
 2. A path the user passed as an argument.
-3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+3. A spec file under the project's convention directories (e.g. `docs/specs/issues`, or wherever the project's `AGENTS.md` specifies). If nothing is found there, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
 ### 3. Identify the standards sources
 
 Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
+
+Also check for Java static analysis and quality tooling configured in the project (Maven/Gradle plugins, config files), and note what is enforced. Common tools:
+
+- **Checkstyle** — style rules and naming conventions
+- **SpotBugs** — bug patterns and bad practices
+- **PMD** — common programming flaws
+- **Error Prone** — compile-time bug patterns (Google)
+- **ArchUnit** — architectural/layering constraints as tests
+- **JaCoCo** — code coverage thresholds
+- **SonarQube** — code quality, duplications, security, maintainability
+
+If a tool already enforces a rule, skip it in the smell baseline review (see below).
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
@@ -45,13 +56,18 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
 - **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
 - **Feature Envy**: a method that reaches into another object's data more than its own. → move the method onto the data it envies.
+  - Java/Spring example: a service method that repeatedly calls `order.getCustomer().getAddress().getCity()` or reads many getters off a domain entity instead of delegating to that entity; common in service layers that "know too much" about an entity.
 - **Data Clumps**: the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
+  - Java example: methods taking `(String street, String city, String zip)` or `(int year, int month, int day)` — bundle into an `Address` or `LocalDate` value object.
 - **Primitive Obsession**: a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.
+  - Java example: `String status` where an `enum OrderStatus` belongs; `long`/`BigDecimal` for money without a `Money` value object; raw `String` for validated IDs. Value objects and enums centralize invariants and prevent invalid states.
 - **Repeated Switches**: the same `switch`/`if`-cascade on the same type recurs across the change. → replace with polymorphism, or one map both sites share.
+  - Java example: `switch (order.getStatus())` repeated across multiple services; an enum with an abstract method or a strategy map replaces the cascade.
 - **Shotgun Surgery**: one logical change forces scattered edits across many files in the diff. → gather what changes together into one module.
 - **Divergent Change**: one file or module is edited for several unrelated reasons. → split so each module changes for one reason.
 - **Speculative Generality**: abstraction, parameters, or hooks added for needs the spec doesn't have. → delete it; inline back until a real need shows.
 - **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
+  - Java/Spring example: `repository.findById(id).orElseThrow().getAddress().getCity()` or fluent builder chains that expose internal structure; wrap behind a single method on the first object (e.g. `order.customerCity()`).
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 

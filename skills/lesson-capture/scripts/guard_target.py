@@ -18,6 +18,8 @@
 用法: guard_target.py <目标目录或文件路径> [--home PATH] [--json]
 退出码: 0 可写 / 1 命中拒写 / 2 参数或解析错误
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os

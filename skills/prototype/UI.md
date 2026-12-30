@@ -33,7 +33,9 @@ In both sub-shapes the floating bottom bar is identical.
 
 ## Process
 
-### 1. State the question and pick N
+### 1. Read preferences, state the question, and pick N
+
+Before drafting, read `<repo>/.agents/prototype-preferences.md` when it exists. Apply its visual style, layout and interaction, content tone, tech stack, and anti-examples to the variants and switcher. If a section is `TBD`, ask the user when reachable or state the assumption at the top of the prototype. If the file is absent, use global preferences or defaults and do not create it just for this prototype. One-off requirements do not write back; stable preference changes need user confirmation.
 
 Default to **3 variants**. More than 5 stops being radically different and starts being noise, so cap there.
 
@@ -48,7 +50,7 @@ This works whether the user is here to push back or not.
 Draft each variant. Hold each one to:
 
 - The page's purpose and the data it has access to.
-- The project's component library / styling system (TailwindCSS, shadcn, MUI, plain CSS, whatever).
+- The project's component library / styling system (TailwindCSS, shadcn, MUI, plain CSS, whatever), adapted to the preferences and project stack. For a Java backend UI, use the project's server-rendered template/static frontend stack; if none exists, a minimal Spring Boot app may serve the variants instead of importing a frontend framework. Keep the same `?variant=` contract and switcher behaviour.
 - A clear exported component name, e.g. `VariantA`, `VariantB`, `VariantC`.
 
 Variants must be **structurally different**: different layout, different information hierarchy, different primary affordance, not just different colours. Three slightly-tweaked card grids isn't a UI prototype, it's wallpaper. If two drafts come out too similar, redo one with explicit "do not use a card grid" guidance.
@@ -74,6 +76,8 @@ For sub-shape A (existing page): keep all the existing data fetching above the s
 
 For sub-shape B (new page): the throwaway route under `/prototype/<name>` mounts the same switcher.
 
+The TSX above is pseudo-code, not a stack mandate. In a React/Vue/Svelte/etc. project, use its existing router and component mechanism. In a Java/Spring-rendered UI, select the variant from the query parameter in the existing controller/template (or minimal Spring Boot prototype), render only that variant's subtree, and reuse the same switcher markup/behaviour.
+
 ### 4. Build the floating switcher
 
 A small fixed-position bar at the bottom-centre of the screen with three pieces:
@@ -87,22 +91,26 @@ Behaviour:
 - Clicking an arrow updates the URL search param (use the framework's router, e.g. `router.replace` on Next, `navigate` on React Router, etc) so the variant is shareable and reload-stable.
 - Keyboard: `←` and `→` arrow keys also cycle. Don't intercept arrow keys when an `<input>`, `<textarea>`, or `[contenteditable]` is focused.
 - Visually distinct from the page (e.g. high-contrast pill, subtle shadow) so it's obviously not part of the design being evaluated.
-- Hidden in production builds: gate on `process.env.NODE_ENV !== 'production'` or an equivalent check, so a stray prototype merge can't ship the bar to users.
+- Hidden in production builds: gate on `process.env.NODE_ENV !== 'production'` or the stack's equivalent (for example, disable the switcher flag/template branch in production profile), so a stray prototype merge can't ship the bar to users.
 
 Put the switcher in a single shared component so both sub-shapes can reuse it. Locate it wherever shared UI lives in the project.
 
-### 5. Hand it over
+### 5. Run it and hand it over
 
-Surface the URL (and the `?variant=` keys). The user will flip through whenever they get to it. The interesting feedback is usually **"I want the header from B with the sidebar from C"**, which is the actual design they want.
+Choose the runner for the project's stack, not a generic default. Frontend projects use their existing package manager/task runner, e.g. `pnpm <name>`, `python <path>`, or `bun <path>` as applicable. Java backends can use a minimal Spring Boot app with Maven `spring-boot:run` or Gradle `bootRun`, or an IDEA run configuration when the host supports it. Prefer an existing wrapper/run configuration and report the exact command or configuration.
+
+Surface how to start it and the URL (plus the `?variant=` keys). The user will flip through whenever they get to it. The interesting feedback is usually **"I want the header from B with the sidebar from C"**, which is the actual design they want.
 
 ### 6. Capture the answer and clean up
 
-Once a variant has won, capture the answer (which variant and why), then capture the prototype the way the [SKILL](SKILL.md) describes. Fold the winner into the real code and move the rest onto the throwaway branch, not into main:
+Once a variant has won, capture the answer (which variant and why), then follow the [SKILL](SKILL.md) capture rules. Fold the winner into the real code and keep the rest off main without committing unless the user explicitly agrees:
 
 - **Sub-shape A**: fold the winner into the existing page; drop the losing variants and the switcher from main.
 - **Sub-shape B**: promote the winning variant to a real route; drop the throwaway route and the switcher from main.
 
-The full set of variants is the primary source, so it lands on the throwaway branch, not the bin, since variant components and the switcher left in the main branch rot fast and confuse the next reader.
+Keep the full set of variants and the switcher as the primary source, out of the production/main tree where they would rot and confuse the next reader. By default leave them uncommitted in the workspace and report their paths and run details; do not commit/push without explicit user agreement. After the user agrees, you may commit them to a temporary branch or isolated workspace; recording the verdict or a pointer in an issue/commit remains optional, not a completion requirement.
+
+Cleanup also needs the user's confirmation. After folding the winner into real code, remove losing variants and the switcher only when the user confirms cleanup; otherwise leave the prototype in place and state what remains and where. If the user approved both committing and cleanup, make sure the full prototype remains available at the agreed branch/workspace before deleting the working copy.
 
 ## Anti-patterns
 
@@ -110,3 +118,4 @@ The full set of variants is the primary source, so it lands on the throwaway bra
 - **Sharing too much code between variants.** A shared `<Header>` is fine; a shared `<Layout>` defeats the point. Each variant should be free to throw out the layout.
 - **Wiring variants to real mutations.** Read-only prototypes are fine. If a variant needs to mutate, point it at a stub: the question is "what should this look like", not "does the backend work".
 - **Promoting the prototype directly to production.** The variant code was written under prototype constraints (no tests, minimal error handling). Rewrite it properly when you fold it in.
+- **Discarding the prototype without asking.** Losing variants and the switcher are still evidence of what was evaluated; preserve them and report paths unless the user confirms cleanup.

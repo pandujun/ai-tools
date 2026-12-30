@@ -1,15 +1,17 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.
+description: 构建并打磨项目领域模型。用于讨论代码库术语、编写或编辑 GLOSSARY.md、记录或编辑 ADR。
 ---
 
-# Domain Modeling
+# Domain Modeling（领域建模）
 
-Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* `GLOSSARY.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
+在设计过程中主动构建并打磨项目的领域模型。这是一项*主动*的纪律：质疑术语、构造边界场景，并在术语或决策成形时**先提议、展示拟写入内容，经用户确认后再写入**术语表和 ADR。（仅仅为了查词汇而*阅读* `GLOSSARY.md` 不属于本 skill：那是任何 skill 都能做的一行习惯。本 skill 用于修改模型，而不只是消费模型。）
 
-## File structure
+## 文件结构
 
-Most repos have a single [bounded context](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense:
+路径规则：**优先项目约定目录**（以 `AGENTS.md`、`docs/agents/domain.md` 或项目文档指定的位置为准），**否则使用以下默认路径**。
+
+默认按**单 module = 单 context** 处理：单 module 的 Maven/Gradle 工程默认在 module 根放一份 `GLOSSARY.md`。
 
 ```
 /
@@ -18,61 +20,61 @@ Most repos have a single [bounded context](https://martinfowler.com/bliki/Bounde
 │   └── adr/
 │       ├── 0001-event-sourced-orders.md
 │       └── 0002-postgres-for-write-model.md
-└── src/
+└── <module-root>/
 ```
 
-If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The map points to where each one lives:
+多 module 的 Maven/Gradle 工程（每个 module 一个 context），或单 module 内确有多个限界上下文时，启用 `GLOSSARY-MAP.md` 多上下文：根目录放 `GLOSSARY-MAP.md` 和系统级 ADR，每个 context 在各自 module 或约定目录下放 `GLOSSARY.md` 和上下文级 ADR：
 
 ```
 /
 ├── GLOSSARY-MAP.md
 ├── docs/
-│   └── adr/                          ← system-wide decisions
-├── src/
-│   ├── ordering/
-│   │   ├── GLOSSARY.md
-│   │   └── docs/adr/                 ← context-specific decisions
-│   └── billing/
-│       ├── GLOSSARY.md
-│       └── docs/adr/
+│   └── adr/                          ← 系统级决策
+└── <module-root>/
+    ├── ordering/
+    │   ├── GLOSSARY.md
+    │   └── docs/adr/                 ← 上下文级决策
+    └── billing/
+        ├── GLOSSARY.md
+        └── docs/adr/
 ```
 
-Create files lazily: only when you have something to write. If no `GLOSSARY.md` exists, create one when the first term is resolved. If no `docs/adr/` exists, create it when the first ADR is needed.
+惰性创建文件：只在确实有内容要写时才创建。`GLOSSARY.md` 不存在时，在第一个术语被用户确认后提议创建；`docs/adr/` 不存在时，在第一条 ADR 被用户确认后创建。创建前先说明拟创建的位置和内容。
 
-## During the session
+## 会话中
 
-### Challenge against the glossary
+### 对照术语表提出冲突
 
-When the user uses a term that conflicts with the existing language in `GLOSSARY.md`, call it out immediately. "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
+当用户使用的术语与 `GLOSSARY.md` 中已有用语冲突时，立即指出："你的术语表把『取消』定义为 X，但你似乎指的是 Y。到底是哪一个？"
 
-### Sharpen fuzzy language
+### 收窄模糊用语
 
-When the user uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
+当用户使用模糊或过载的词时，提议精确的规范术语。例如："你说的『账户』是指 **Customer** 还是 **User**？这是两个不同的概念。"又比如："你说的『订单状态』是指 `OrderStatus` 枚举，还是代码里散落的魔法字符串？"同时检查 DO/VO/DTO/BO/Entity/PO 等后缀是否被当作同一概念的同义词混用。
 
-### Qualify generic nouns
+### 限定通用名词
 
-When a generic noun (action, event, status, type) would mean two things in one context, **qualify** it with the concept that owns it: **Message Action**, not **Action**. Across contexts, leave it bare: the context already **qualifies** it.
+当通用名词（action、event、status、type）在同一个上下文中可能表示两种含义时，用拥有它的概念来**限定**：用 **Message Action**，而不是 **Action**。跨上下文时可以不加限定：上下文本身已经完成了**限定**。
 
-### Discuss concrete scenarios
+### 讨论具体场景
 
-When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
+讨论领域关系时，用具体场景做压力测试。构造能探测边界情况的场景，迫使用户说清概念之间的边界。
 
-### Cross-reference with code
+### 与代码交叉核对
 
-When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
+当用户说明某件事如何运作时，检查代码是否一致。发现矛盾就提出来："你的代码取消整个 Order，但你刚说可以部分取消。哪一个是对的？"
 
-### Update GLOSSARY.md inline
+### 先提议，确认后更新 GLOSSARY.md
 
-When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up: capture them as they happen. Use the format in [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
+当术语被澄清时，先向用户展示拟新增或修改的条目（术语、定义、`_Avoid_`），等用户确认后再写入 `GLOSSARY.md`。不要攒到最后批量处理，也不要未经确认直接改文件。格式见 [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md)；Java 领域术语（聚合、限界上下文、领域服务、值对象、实体、仓储）及命名、状态枚举示例见该文件的「Java 领域术语示例」。
 
-`GLOSSARY.md` should be totally devoid of implementation details. Do not treat `GLOSSARY.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
+`GLOSSARY.md` 不应包含任何实现细节。不要把 `GLOSSARY.md` 当作规格说明、草稿纸或实现决策仓库。它只是术语表。
 
-### Offer ADRs sparingly
+### 谨慎提议 ADR
 
-Only offer to create an ADR when all three are true:
+只在以下三条全部满足时才提议创建 ADR：
 
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
+1. **难以回退**：以后改变主意的代价很大
+2. **缺少背景会令人困惑**：未来的读者会问"为什么当时要这样做？"
+3. **是真实权衡的结果**：确实存在其他方案，而你因为具体原因选择了其中一个
 
-If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md).
+缺少任何一条就跳过 ADR。满足时先展示拟新增的 ADR（标题、背景、决策、原因），经用户确认后再写入。格式见 [ADR-FORMAT.md](./ADR-FORMAT.md)。决策变更时，把旧 ADR 标记为 superseded 或合并，**不物理删除旧 ADR**。

@@ -32,11 +32,13 @@ version: 3.1.0
 
 | 去处 | 判据 | 谁写 |
 |---|---|---|
-| `MISTAKES.md` 未消退段 | 项目内可判定的具体失误，能写出附命令或路径的自查方式 | 收尾自查可直接写 |
-| `MISTAKES.md` 观察段 | 写不出判定方式的疑因 | 收尾自查可直接写（暂存） |
-| 项目 `AGENTS.md` | 项目特定的代码规范 / 门禁 / 调试纪律 / 测试约定 | **人确认后才写** |
+| `MISTAKES.md` 未消退段 | 项目内可判定的具体失误，能写出附命令或路径的自查方式 | 项目 `AGENTS.md` 明确 opt-in 时可写；未 opt-in 只输出建议 |
+| `MISTAKES.md` 观察段 | 写不出判定方式的疑因 | 同上（暂存） |
+| 项目 `AGENTS.md` | 项目特定的代码规范 / 门禁 / 调试纪律 / 测试约定 | **人确认后才写，融入正文对应段落** |
 | 跨项目 skill | 跨项目成立、可判定的操作流程 / 工具选择 | **人确认后才写** |
 | 全局约定文件 | 跨项目成立的通用工作方式原则，且不值得单独做成 skill | **人确认后才写** |
+
+**`MISTAKES.md` 自动写入需显式 opt-in**：项目 `AGENTS.md` 里明确写明允许收尾自查自动写入 `MISTAKES.md`（如「收尾自查可直接写入 `MISTAKES.md`」）才算 opt-in；仅提到 `MISTAKES.md` 不算授权。未 opt-in 时不创建、不修改 `MISTAKES.md`，只输出候选条目与落点建议，由用户决定是否写入。这条授权只能由人写进项目 `AGENTS.md`，不得为了让本 skill 自动写入而自行添加。
 
 **判定顺序**：
 
@@ -48,42 +50,43 @@ version: 3.1.0
 **三条硬约束**：
 
 1. **写进 skill 与全局约定文件的内容必须去工具化 / 去项目化**：不硬编码具体 MCP server 名、工具名、项目路径。具体工具以项目 `AGENTS.md` 为准。
-2. **通用资产不自动改**：`AGENTS.md`、跨项目 skill、全局约定文件都要人确认。收尾自查只出**落点建议 + 候选条目**，只有 `MISTAKES.md` 可直接写。
+2. **通用资产不自动改**：`AGENTS.md`、跨项目 skill、全局约定文件都要人确认。收尾自查只出**落点建议 + 候选条目**；`MISTAKES.md` 仅在项目 `AGENTS.md` 明确 opt-in 时可直接写，未 opt-in 时也只出建议。
 3. **主落点 + 引用**：根因跨项目、表现在项目内时，正文放主落点，另一处只留一句引用。
 
 条目在未消退段记 seen；seen ≥3 且规则可判定 → 出整改方案，人拍板后写入落点，原条目移入「已固化」段留一行索引；≥30 天未复现且未固化 → 移入「已休眠」段保留。逐条归属示例与观察项成熟判断见 [references/routing-examples.md](references/routing-examples.md)。
 
-**`MEMORY.md` 收口**：同一事实已在 `AGENTS.md` 成文、运行时记忆里还留着完整细则时，把那条收口成一行指针（`<事实> → 见 AGENTS.md 的 <节>`）。判定：`grep -rn '<关键词>' AGENTS.md MEMORY.md` 出现两处完整细则即需收口。
+**`MEMORY.md` 收口**：同一事实已在 `AGENTS.md` 成文、运行时记忆里还留着完整细则时，只给出一条指针建议：把那条收成一行指针（`<事实> → 见 AGENTS.md 的 <节>`）。在 DSH 中运行时记忆经 `mnemon_runtime_memory` 管理，不直接编辑 `MEMORY.md` 文件。判定：`grep -rn '<关键词>' AGENTS.md MEMORY.md` 出现两处完整细则即需收口。
 
 ## 触发方式
 
 本 skill 没有任务结束时的自动 hook，靠两条路径进入上下文：
 
 1. **description 命中**：返工、门禁红、用户说「复盘」等，模型自主加载。
-2. **常驻约定**：把下面这段写进项目 `AGENTS.md` 顶部或 `MEMORY.md` 醒目位置：
+2. **常驻约定**：把下面这段写进项目 `AGENTS.md` 顶部；要放进运行时记忆时，在 DSH 中经 `mnemon_runtime_memory` 管理，不直接编辑 `MEMORY.md` 文件：
 
    > 每次任务结束（纯问答、闲聊、不改代码的除外），加载 `lesson-capture` 做收尾自查：开工前读 `MISTAKES.md` 未消退段与观察段规避；收尾判断本次有无返工或踩已有条目，有则记一条（seen 按天 +1）或产出落点建议。
 
 ## 首次创建（MISTAKES.md 不存在时）
 
-1. **定位项目根**，按顺序取，取到即停，并把路径写进收尾汇报：
+1. **确认 opt-in**：项目 `AGENTS.md` 明确允许自动写入 `MISTAKES.md` 才继续创建；未 opt-in 时不创建、不写文件，只输出建议（项目根路径 + 建议用模板初始化 + 候选条目）。
+2. **定位项目根**，按顺序取，取到即停，并把路径写进收尾汇报：
    1. 用户显式给了落盘路径 → 用该路径。
    2. `git rev-parse --show-toplevel` 有输出 → 用该输出。
    3. 无 git 时，从当前文件向上找最近一个含 `AGENTS.md` / `pom.xml` / `build.gradle` / `package.json` 的目录。
    4. 都取不到 → **停下来问用户**，不要用 cwd 兜底。
 
    判定自查：`git rev-parse --show-toplevel` 的输出必须与准备写入的目录一致。
-2. **跑硬防护**：`python3 <本 skill 根>/scripts/guard_target.py <目标路径> --json`。退出码 `1` 即命中，**停止创建**；`0` 才可写。它拒绝把错题本写进运行时 skill 目录（`~/.claude/skills`、`~/.codex/skills` 等）或任何含 `SKILL.md` 的 skill 自身目录。判定按运行时目录而非路径含 `skills` 字样：命中 `skills` 段时，若该目录本身是 git 工作树根（其下有 `.git`），按项目源码目录放行。
-3. **写模板**：用文末「MISTAKES.md 模板」原样创建。**已有文件（含未消退条目）时不要覆盖**，直接走首尾自查。
+3. **跑硬防护**：`python3 <本 skill 根>/scripts/guard_target.py <目标路径> --json`。退出码 `1` 即命中，**停止创建**；`0` 才可写。它拒绝把错题本写进运行时 skill 目录（`~/.claude/skills`、`~/.codex/skills` 等）或任何含 `SKILL.md` 的 skill 自身目录。判定按运行时目录而非路径含 `skills` 字样：命中 `skills` 段时，若该目录本身是 git 工作树根（其下有 `.git`），按项目源码目录放行。
+4. **写模板**：用文末「MISTAKES.md 模板」原样创建。**已有文件（含未消退条目）时不要覆盖**，直接走首尾自查。
 
 ## 首尾自查
 
 每次任务（不限于大改动）：
 
-- **开工前**：读 `MISTAKES.md` 的**未消退段与观察段**（不存在则先「首次创建」），判断本次会不会踩到已有条目。会踩的提前规避，收尾时确认没踩。
+- **开工前**：读 `MISTAKES.md` 的**未消退段与观察段**（不存在时：项目 `AGENTS.md` 已 opt-in 则先「首次创建」，未 opt-in 则跳过，只提示用户错题本尚未建立），判断本次会不会踩到已有条目。会踩的提前规避，收尾时确认没踩。
 - **收尾**：本次有没有产生新问题、或踩到已有条目。有就按「问题归属分流」定层级：
-  - 项目内可判定 → 记入未消退段（seen +1 或新建）
-  - 写不出判定 → 观察段
+  - 项目内可判定 → 项目 `AGENTS.md` 已 opt-in 时记入未消退段（seen +1 或新建）；未 opt-in 时只输出建议条目
+  - 写不出判定 → 同样仅在已 opt-in 时记入观察段；未 opt-in 时只输出建议条目
   - 属 `AGENTS.md` / skill / 全局 → 只产出落点建议
 - **落笔前查重**：
 
@@ -110,7 +113,7 @@ grep -o '^### M-[0-9]*' MISTAKES.md | sort -t- -k2 -n | tail -1
 
 ```markdown
 ### M-001 提交前必须跑全量单测（祈使句，不含"注意""尽量"）
-- 规则：`make test` 全绿才算完成；只跑单模块不算（附命令）
+- 规则：提交前跑全量校验（Maven 项目 `mvn verify`，Gradle 项目 `./gradlew check`，以项目约定为准）全绿才算完成；只跑单模块不算
 - 原因：改了公共工具函数但只跑了单模块测试
 - 证据：#412 / 2026-12-18
 - seen：2026-12-18, 2026-12-19, 2026-12-21
@@ -148,7 +151,7 @@ python3 <本 skill 根>/scripts/mistake_review.py MISTAKES.md
 
 ## 固化（人拍板后）
 
-拍板通过后按落点写入，再把错题本原条目移入**已固化段**：
+拍板通过后才写入落点。写进项目 `AGENTS.md` 时，把规则**融入正文对应段落**（改写该节让规则读起来是当前已生效的状态），不要追加独立规则条目，避免与全局文档约定冲突。随后把错题本原条目移入**已固化段**：
 
 ```markdown
 ## 已固化
@@ -169,10 +172,10 @@ python3 <本 skill 根>/scripts/mistake_review.py MISTAKES.md
 
 ## 私服环境
 
-**开工前先查 remote**：`git remote get-url origin`。指向 github / gitee 按正常流程；指向内网域名时，再读 [references/private-env.md](references/private-env.md) 做二次探查。
+**开工前先识别代码托管平台**：先看 `git remote get-url origin`；remote 不是 github / gitee（含内网域名）时，再读 [references/private-env.md](references/private-env.md)，结合 `.gitlab-ci.yml`、`Jenkinsfile`、`.gitlab/`、`.codeup/`、`.coding-ci.yml`、企业内网 GitLab / Gitea 等特征确认平台。能确认平台就按正常流程走；两者结合仍无法确认平台时才询问用户，不一律停止。
 
-- 写 `MISTAKES.md` 是本地文件操作，照常进行；`AGENTS.md` 与全局约定文件**落笔前须人确认**。
-- 禁止 `git commit`、`git push`、`git push --tags`。改动留在工作区，由人 review 后提交。
+- 写 `MISTAKES.md` 是否可直接落笔按「问题归属分流」的 opt-in 规则；`AGENTS.md` 与全局约定文件**落笔前须人确认**。
+- 安全红线：不自动 `git commit`、`git push`、`git push --tags`，改动留在工作区由人 review 后提交；仅当用户明确要求时才执行 commit / push。
 
 ## MISTAKES.md 模板
 

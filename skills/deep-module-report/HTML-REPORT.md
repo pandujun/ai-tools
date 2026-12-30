@@ -1,8 +1,12 @@
 # HTML Report Format
 
-The architectural review is rendered as a single self-contained HTML file in the OS temp directory. Tailwind and Mermaid both come from CDNs. Mermaid handles graph-shaped diagrams reliably; hand-built divs and inline SVG handle the more editorial visuals (mass diagrams, cross-sections). Mix the two: don't lean on Mermaid for everything, it'll start to look generic.
+The architectural review is rendered as a single HTML file in the OS temp directory. By default it uses Tailwind and Mermaid from CDNs; those assets require network access, so the report is not fully self-contained. Mermaid handles graph-shaped diagrams reliably; hand-built divs and inline SVG handle the more editorial visuals (mass diagrams, cross-sections). Mix the two: don't lean on Mermaid for everything, it'll start to look generic.
 
-## Scaffold
+## Offline fallback
+
+When the environment is offline, or the user wants an offline-safe report, use the fallback scaffold below instead of the CDN scaffold: a small inline stylesheet plus hand-built HTML/SVG diagrams, with no external scripts. Say in the report (or in your message) which mode was used. The diagram patterns below still apply; Mermaid blocks become hand-built SVG/div diagrams in offline mode.
+
+## Scaffold (CDN mode, requires network)
 
 ```html
 <!doctype html>
@@ -33,6 +37,34 @@ The architectural review is rendered as a single self-contained HTML file in the
 </html>
 ```
 
+## Scaffold (offline mode, no network)
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Architecture review for {{repo name}}</title>
+    <style>
+      :root { --bg:#fafaf9; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --leak:#dc2626; --warn:#b45309; --ok:#059669; }
+      body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif; }
+      main { max-width:64rem; margin:0 auto; padding:3rem 1.5rem; }
+      .card { border:1px solid var(--line); border-radius:.5rem; background:#fff; padding:1rem; }
+      .seam { stroke-dasharray:4 4; }
+      .leak { stroke:var(--leak); }
+      .deep { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>...</header>
+      <section id="candidates">...</section>
+      <section id="top-recommendation">...</section>
+    </main>
+  </body>
+</html>
+```
+
 ## Header
 
 Repo name, date, and a compact legend: solid box = module, dashed line = seam, red arrow = leakage, thick dark box = deep module. No introduction paragraph. Straight into the candidates.
@@ -45,7 +77,7 @@ Each candidate is one `<article>`:
 
 - **Title**: short, names the deepening (e.g. "Collapse the Order intake pipeline").
 - **Badge row**: recommendation strength (`Strong` = emerald, `Worth exploring` = amber, `Speculative` = slate), plus a tag for the dependency category (`in-process`, `local-substitutable`, `ports & adapters`, `mock`).
-- **Files**: monospaced list, `font-mono text-sm`.
+- **Files**: monospaced list, `font-mono text-sm` (CDN mode) or `font-family:monospace;font-size:.875rem` (offline mode).
 - **Before / After diagram**: the centrepiece. Two columns, side by side. See patterns below.
 - **Problem**: one sentence. What hurts.
 - **Solution**: one sentence. What changes.
@@ -60,7 +92,7 @@ Pick the pattern that fits the candidate. Mix them. Don't make every diagram loo
 
 ### Mermaid graph (the workhorse for dependencies / call flow)
 
-Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and look at the mess." Wrap it in a Tailwind-styled card so it doesn't feel parachuted in. Style with classDef to colour leakage edges red and the deep module dark. Sequence diagrams work well for "before: 6 round-trips; after: 1."
+Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and look at the mess." Wrap it in a Tailwind-styled card so it doesn't feel parachuted in. Style with classDef to colour leakage edges red and the deep module dark. Sequence diagrams work well for "before: 6 round-trips; after: 1." In offline mode, draw the same graph as hand-built boxes-and-arrows SVG.
 
 ```html
 <div class="rounded-lg border border-slate-200 bg-white p-4">
@@ -77,11 +109,11 @@ Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and l
 
 ### Hand-built boxes-and-arrows (when Mermaid's layout fights you)
 
-Modules as `<div>`s with borders and labels. Arrows as inline SVG `<line>` or `<path>` elements positioned absolutely over a relative container. Reach for this when you want the "after" diagram to feel like one thick-bordered deep module with greyed-out internals, since Mermaid won't render that with the right weight.
+Modules as `<div>`s with borders and labels. Arrows as inline SVG `<line>` or `<path>` elements positioned absolutely over a relative container. Reach for this when you want the "after" diagram to feel like one thick-bordered deep module with greyed-out internals, since Mermaid won't render that with the right weight. This pattern works in both CDN and offline mode.
 
 ### Cross-section (good for layered shallowness)
 
-Stack horizontal bands (`h-12 border-l-4`) to show layers a call passes through. Before: 6 thin layers each doing nothing. After: 1 thick band labelled with the consolidated responsibility.
+Stack horizontal bands (`h-12 border-l-4` in CDN mode; equivalent inline styles offline) to show layers a call passes through. Before: 6 thin layers each doing nothing. After: 1 thick band labelled with the consolidated responsibility.
 
 ### Mass diagram (good for "interface as wide as implementation")
 
@@ -96,8 +128,8 @@ Before: a tree of function calls rendered as nested boxes. After: the same tree 
 - Lean editorial, not corporate-dashboard. Generous whitespace. Serif optional for headings (`font-serif` works well with stone/slate).
 - Colour sparingly: one accent (emerald or indigo) plus red for leakage and amber for warnings.
 - Keep diagrams ~320px tall so before/after sits comfortably side by side without scrolling.
-- Use `text-xs uppercase tracking-wider` for module labels inside diagrams, so they read as schematic, not as UI.
-- The only scripts are the Tailwind CDN and the Mermaid ESM import. The report is otherwise static: no app code, no interactivity beyond Mermaid's own rendering.
+- Use `text-xs uppercase tracking-wider` (or equivalent inline styles) for module labels inside diagrams, so they read as schematic, not as UI.
+- In CDN mode the only scripts are the Tailwind CDN and the Mermaid ESM import; in offline mode there are no scripts at all. Either way the report is otherwise static: no app code, no interactivity beyond Mermaid's own rendering (CDN mode only).
 
 ## Top recommendation section
 
@@ -109,7 +141,7 @@ Plain English, concise, but the architectural nouns and verbs come straight from
 
 **Use exactly:** module, interface, implementation, depth, deep, shallow, seam, adapter, leverage, locality.
 
-**Never substitute:** component, service, unit (for module) · API, signature (for interface) · boundary (for seam) · layer, wrapper (for module, when you mean module).
+**Never substitute in architectural prose:** component, service, unit (for module) · API, signature (for interface) · boundary (for seam) · layer, wrapper (for module, when you mean module). Java framework layer names (`@Service`, `@Component`, `@Repository`, `@Controller`) are Spring stereotypes, not architecture prose: keep them when naming real classes, and don't rename them just to satisfy this list.
 
 **Phrasings that fit the style:**
 

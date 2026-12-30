@@ -1,59 +1,73 @@
 # When to Mock
 
-Mock at **system boundaries** only:
+Mock at **system boundaries** only, and prefer a real object, fake, or test database when that gives a tighter and more trustworthy test:
 
 - External APIs (payment, email, etc.)
-- Databases (sometimes - prefer test DB)
-- Time/randomness
+- Databases (sometimes — prefer Testcontainers/real database for SQL and persistence contracts)
+- Time/randomness (prefer injecting `Clock` or a seeded random source over mocking static calls)
 - File system (sometimes)
 
 Don't mock:
 
-- Your own classes/modules
-- Internal collaborators
-- Anything you control
+- Internal collaborators or private methods in your own classes/modules
+- Mapper/XML SQL when the test is meant to verify the database contract
+- Mapper/Service collaborator call counts or order when the observable result is what matters
+
+Use JUnit 5 and AssertJ for behavior and results, and Mockito for external boundary doubles. A Spring test slice such as `@WebMvcTest` may replace its service dependency with `@MockitoBean` (or `@MockBean`, depending on the Spring Boot version) to isolate the web layer; that slice verifies controller-to-interface mapping, not Service behavior. Prefer the real Service in a behavior test when it is cheap to construct.
 
 ## Designing for Mockability
 
 At system boundaries, design interfaces that are easy to mock:
 
-**1. Use dependency injection**
+**1. Use dependency injection** (Java constructor injection example)
 
 Pass external dependencies in rather than creating them internally:
 
-```typescript
-// Easy to mock
-function processPayment(order, paymentClient) {
-  return paymentClient.charge(order.total);
+```java
+// Easy to replace at the external boundary
+final class PaymentProcessor {
+  private final PaymentClient paymentClient;
+
+  PaymentProcessor(PaymentClient paymentClient) {
+    this.paymentClient = paymentClient;
+  }
+
+  Receipt processPayment(Order order) {
+    return paymentClient.charge(order.total());
+  }
 }
 
-// Hard to mock
-function processPayment(order) {
-  const client = new StripeClient(process.env.STRIPE_KEY);
-  return client.charge(order.total);
+// Hard to isolate: the external client is hidden inside the method
+final class PaymentProcessor {
+  Receipt processPayment(Order order) {
+    StripeClient client = new StripeClient(System.getenv("STRIPE_KEY"));
+    return client.charge(order.total());
+  }
 }
 ```
 
-**2. Prefer SDK-style interfaces over generic fetchers**
+**2. Prefer SDK-style interfaces over generic fetchers** (Java example)
 
 Create specific functions for each external operation instead of one generic function with conditional logic:
 
-```typescript
+```java
 // GOOD: Each function is independently mockable
-const api = {
-  getUser: (id) => fetch(`/users/${id}`),
-  getOrders: (userId) => fetch(`/users/${userId}/orders`),
-  createOrder: (data) => fetch('/orders', { method: 'POST', body: data }),
-};
+interface UserApi {
+  User getUser(long id);
+  List<Order> getOrders(long userId);
+  Order createOrder(NewOrder request);
+}
 
-// BAD: Mocking requires conditional logic inside the mock
-const api = {
-  fetch: (endpoint, options) => fetch(endpoint, options),
-};
+// BAD: A generic request/response shape pushes endpoint branching into every mock
+interface ApiClient {
+  Response execute(Request request);
+}
 ```
 
-The SDK approach means:
+The boundary-specific interface can hide a generic HTTP client in its implementation. This means:
 - Each mock returns one specific shape
 - No conditional logic in test setup
 - Easier to see which endpoints a test exercises
 - Type safety per endpoint
+
+For time-dependent Java code, inject `Clock` and use `Clock.fixed(...)` in tests instead of mocking `LocalDateTime.now()`. For persistence, run Mapper/XML SQL against Testcontainers or real MySQL and assert the persisted state; do not mock away the SQL you are trying to verify. Keep mock responses aligned with the external contract (docs, recorded responses, or contract tests) to avoid mock drift.

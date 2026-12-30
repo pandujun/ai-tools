@@ -16,6 +16,10 @@ Do not mix router and direct-handle calls within one task unless tool availabili
 
 All examples in this skill show the primary router path. In direct-handle mode, call the same named tool with equivalent structured arguments instead of wrapping them in a `command` string.
 
+### DSH Host Tool Naming (local adaptation)
+- `allowed-tools: execute_tool` in the frontmatter is the upstream canonical capability name and is retained for compatibility. In DSH, the capability may be exposed with an MCP prefix: the router is `mcp__magpie__idea__execute_tool`, and debugger/run-configuration handles use the same prefix (for example `mcp__magpie__idea__xdebug_set_breakpoints`, `mcp__magpie__idea__xdebug_control_session`, `mcp__magpie__idea__xdebug_get_stack`, `mcp__magpie__idea__get_run_configurations`). A bare `execute_tool` may therefore be absent from the tool list even though the capability is available.
+- Recognize the actual DSH-prefixed names as the same skill capabilities. When `mcp__magpie__idea__execute_tool` is available, use `mcp__magpie__idea__execute_tool(command="...")` as the primary path. Use the corresponding prefixed direct handles only when no router (`execute_tool` or its DSH-prefixed equivalent) is available; the visibility of `mcp__magpie__idea__xdebug_*` or other direct handles does not justify bypassing an available router. Apart from the host-exposed tool prefix, keep command names, parameters, and field contracts unchanged from this skill and `reference/`.
+
 Router argument rules:
 - Every `--param` must be followed by a value; bare flags are not supported.
 - Boolean parameters need an explicit `true` or `false`. In `--breakpoints` JSON, use fields such as `"isLogStack":true`.
@@ -177,6 +181,11 @@ Each item in `xdebug_set_breakpoints --breakpoints` has two mutually exclusive m
 
 `breakpointId` mode rewrites the whole breakpoint, it does not patch it. Treat an update as "write the full breakpoint", never "tweak one flag".
 
+### `xdebug_set_breakpoints` Required-Field Ambiguity (DSH adaptation)
+- `reference/tools/xdebug_set_breakpoints.md` marks `isLogMessage`, `isLogStack`, `temporary`, `suspendPolicy`, and `enabled` as required, while the tool description also documents defaults for omitted settings. To avoid depending on either interpretation, make the first call with explicit full fields: use `filePath` + `line` in location mode or `breakpointId` in ID mode, and explicitly pass `enabled`, `isLogMessage`, `isLogStack`, `temporary`, `suspendPolicy`, plus `logExpression` and `condition` when they are part of the intended probe state. Inspect `results` and per-item `error` to verify that the current host schema accepts the request.
+- Do not rely on omitted-field or default behavior when updating a user breakpoint. Read its complete baseline with `xdebug_list_breakpoints` first, then pass the complete target state (all settings and applicable location/ID fields above), and restore that baseline when finished.
+- This explicit-field guidance applies to the JSON items in `--breakpoints`. Unrelated optional top-level tool parameters remain omitted as required by Argument Hygiene; never replace them with placeholder values.
+
 After each `xdebug_set_breakpoints` call, inspect every successful result's `lineText`. Failed items have `success=false` and an `error`. A successful response does not prove `condition` or `logExpression` is valid. Verify the event tails after the next run.
 
 ## Core Workflow
@@ -224,6 +233,22 @@ Logpoint and tracepoint output is buffered as **debugger events** on the session
 - Expression values nearly always contain spaces or operators (`+`, `==`, `&&`, method args), so they MUST be quoted as a single token (see Router argument rules). An unquoted expression fails with `Invalid argument format: '<token>'`. Do not pass JSON-escaped or backslash-escaped quoted text into expression params. The router parses the outer `command` with a shell-like splitter: when the expression contains single quotes wrap the outer string in double quotes, and vice versa.
 - Prefer fully-qualified names in `condition` and `logExpression` fields, and in `--expression`, to avoid unresolved-reference errors from missing imports.
 - If paused, preflight a risky condition/log expression with `xdebug_evaluate_expression` before relying on it.
+
+## Java / Spring Runtime Notes (DSH localization)
+
+These notes refine probe placement and evidence correlation for Java/Spring services; they do not relax the logpoint-first, ownership, or cleanup contracts above.
+
+- **Spring AOP（JDK/CGLIB 代理）**：优先把 logpoint/breakpoint 放在具体实现类的可执行行，而不是接口抽象方法、代理类或没有源码映射的合成行。JDK 动态代理与 CGLIB 子类代理可能先经过 advice/interceptor；若实现类探针未命中，先确认 `lineText` 和代理模式，必要时在暂停状态检查代理栈帧（如 `CglibAopProxy`、`ReflectiveMethodInvocation` 等），不要仅凭一次沉默断定实现方法未执行。
+- **MyBatis Mapper 代理**：Mapper 接口方法通常是 JDK 动态代理，没有可下点的实现体。把探针放在调用方的业务可执行行，或拿到 Mapper 返回值之后的业务行；必要时查看 `MapperProxy`/`MapperMethod` 等代理栈帧，并结合返回值或 SQL 证据区分“未执行 SQL”和“未观察到结果”。
+- **Lombok 生成代码**：getter/setter、builder、构造器、`equals`/`hashCode`/`toString` 等由 Lombok 生成的代码可能没有对应的手写可执行行，行号还可能映射到注解、字段或类声明。优先选择手写实现类或调用方的可执行行，不要把探针下在 `@Data`、`@Builder`、`@Slf4j` 等注解或生成成员声明上；用返回的 `lineText` 校验落点，必要时查看生成源码或字节码映射。
+- **SpEL 表达式**：`#{...}` 等 Spring Expression Language 表达式不是 Java 表达式，不能直接作为 `xdebug_evaluate_expression --expression` 的参数求值。先读取实际 expression 字符串，再通过 Spring `Environment`/`BeanFactory` 或其 Java API（如 `SpelExpressionParser` 配合正确的 `EvaluationContext`、root object 和变量）求值；探针仍是只读、无副作用，并注意 `@Value`、缓存键、安全表达式等各自的上下文与变量。
+- **异步/响应式调用链**：`@Async`、`CompletableFuture`、线程池以及 Reactor 的 `Mono`/`Flux` 可能跨线程切换，当前线程栈只反映一个同步片段，不能代表整条调用链。结合 logpoint（必要时记录 stack）、`traceId`/MDC/业务关联 ID、线程名与时间戳跨线程关联；MDC 在跨线程时可能未传播，Reactor 还需关注 Context 传播，不能把缺少 MDC 或当前线程栈中没有上游帧当作未调用的证据。
+
+## Remote、Docker 与 Kubernetes 调试边界
+
+- `xdebug_attach_to_process --pid` 仅适用于与 IDE 后端同机的本地进程。远程主机或 Docker/Kubernetes 容器内的 PID 不是 IDE 所在机器的本地 PID，不能直接用于 attach。
+- 远程或容器内 JVM 需要先在 IDEA 配置 `Remote JVM Debug`/JDWP 运行配置（目标 JVM 开启 JDWP、`host`/`port` 可达，并处理好容器端口映射或转发）。当前 skill 不自动 attach remote 进程，也不会自动注入 JDWP agent 或建立隧道；请通过 IDEA 的远程调试运行配置操作，或先完成远程调试配置。
+- 无法建立或验证远程调试会话时，明确报告该阻塞，改用日志、指标、追踪等证据；不要声称已 attach，也不要把其他本地进程当作远程目标。
 
 ## Anti-Patterns
 - adding temporary `print`/log statements to source (or trying to capture logpoint output to a file) instead of installing a logpoint and draining its events;

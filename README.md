@@ -1,6 +1,6 @@
 # ai-tools
 
-可复用的 AI 开发工具集合。当前包含 Agent skill、全局工作约定模板，以及从 GitHub 公开仓库拉取、更新这些 skill 并同步到 DSH 的工具；后续的 hook 等其他工具也放在本仓库。
+可复用的 AI 开发工具集合。当前包含 Agent skill、全局工作约定模板，以及管理本地化后的 skill（从 GitHub 公开仓库拉取、更新受管理的 skill）并同步到 DSH 的工具；后续的 hook 等其他工具也放在本仓库。
 
 ## 仓库结构
 
@@ -9,13 +9,14 @@
 ├── agents/
 │   └── global_agents.md    全局工作约定模板（供分发到 ~/.dsh/AGENTS.md）
 ├── skills/                 每个子目录是一个 skill，入口是 SKILL.md
-│   ├── lesson-capture/     本仓库自己维护的 skill
-│   └── <name>/             从上游拉取的 skill
+│   ├── lesson-capture/     本仓库自研的 skill（不进锁文件）
+│   ├── ij-debugger/        IntelliJ IDEA 插件随附、本地保存的 skill（不进锁文件）
+│   └── <name>/             本地化后的 skill 或受锁文件管理的上游 skill
 ├── tools/pys/
 │   ├── skills.py           拉取 / 更新 skill 的 CLI（直接运行进交互菜单）
 │   ├── dsh_sync.py         把 skills/ 同步到 DSH 的 CLI（直接运行进交互菜单）
 │   └── tests/              两个 CLI 的测试
-├── skills-lock.json        已管理 skill 的来源、commit 与文件哈希
+├── skills-lock.json        受管理 skill 的来源、commit 与文件哈希（仅 skill-creator、writing-for-agents）
 ├── GLOSSARY.md             领域术语（skill、source、ref、pinned commit…）
 ├── AGENTS.md               Agent 工作约定（issue tracker、domain docs 指向）
 ├── MISTAKES.md             错题本
@@ -94,7 +95,7 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 锁文件
 
-`skills-lock.json` 记录每个已管理 skill 的来源与文件哈希，`update` 和 `list` 都依赖它：
+`skills-lock.json` 只记录受管理的 skill（当前为 `skill-creator`、`writing-for-agents`）的来源与文件哈希，`update` 和 `list` 都依赖它；其余 skill 不在此文件里，对它们执行 `update`/`remove` 会报 `not a managed skill`。
 
 ```json
 {
@@ -116,30 +117,36 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 当前包含的 skill
 
-`skills/lesson-capture`、`skills/dbx-mcp` 为本仓库自研，16 个来自 `mattpocock/skills`，`skill-creator` 来自 `anthropics/skills`，`ij-debugger` 由 IntelliJ IDEA 插件自带（IntelliJ Debugger MCP skill，目录里带 `.intellij-bundled-skill` 标记）。`ij-debugger` 不进 `skills-lock.json`。
+当前共 21 个 skill。`skills-lock.json` 只保留 2 个未改动的元 skill 版本锁：`skill-creator`（来自 `anthropics/skills`）与 `writing-for-agents`（来自 `mattpocock/skills`）。其余 19 个不再受锁文件管理：
+
+- 本仓库自研：`lesson-capture`、`dbx-mcp`。
+- 由 `mattpocock/skills` 本地化为 DSH + Java 版：15 个，含改名后的 `route-flow`、`design-grill`、`deep-module-report`、`setup-project-skills`。
+- `find-skills`：来自 `vercel-labs/skills`，未做本地化改动，原样保存在仓库本地、不进锁文件。
+- `ij-debugger`：IDEA 插件随附（IntelliJ Debugger MCP skill，目录里带 `.intellij-bundled-skill` 标记），仓库本地保存、不锁文件。
 
 | Skill | 用途 |
 | --- | --- |
-| `ask-matt` | 按当前处境推荐该用哪个 skill |
-| `code-review` | 从固定点（commit/branch/tag/merge-base）起审查改动，分标准与规格两路 |
-| `codebase-design` | 设计深模块的共享词汇：接口、接缝、可测试性 |
+| `code-review` | 从固定点（commit/branch/tag/merge-base）起审查改动，分标准与规格两路；本地化补充 Java/Spring 检查点与静态检查工具 |
+| `codebase-design` | 设计深模块的共享词汇：接口、接缝、可测试性；本地化补充 Java/Spring 示例 |
 | `dbx-mcp` | 通过 DBX MCP 查询数据库、看表结构、执行 SQL 的固定流程与错误恢复 |
-| `diagnosing-bugs` | 疑难 bug 与性能回退的诊断循环 |
-| `domain-modeling` | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR |
-| `grill-with-docs` | 追问式打磨方案，同时产出 ADR 与术语表 |
-| `grilling` | 就一个方案、决策或想法持续追问，直到达成共识 |
-| `ij-debugger` | 用 IDE 的 MCP 工具做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律 |
-| `implement` | 按 spec 或工单实施 |
-| `improve-codebase-architecture` | 扫描可深化的位置，产出可视化报告后逐一追问 |
+| `deep-module-report` | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；本地化补充 Java/Spring Boot 多模块说明与 DSH `skill` 工具加载语义 |
+| `design-grill` | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling` |
+| `diagnosing-bugs` | 疑难 bug 与性能回退的诊断循环；本地化补充 Java/Spring Boot 反馈回路（Maven/Gradle、JUnit、Testcontainers、Actuator） |
+| `domain-modeling` | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；本地化补充 Java 领域术语示例与 Maven/Gradle 多 module 约定 |
+| `find-skills` | 发现、搜索并安装 agent skill（`npx skills`）；更新前必须经用户确认 |
+| `grilling` | 就一个方案、决策或想法持续追问，直到达成共识；本地化补充 DSH + Java 取证说明 |
+| `ij-debugger` | 用 IDE 的 MCP 工具做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律；本地化补充 DSH 工具名前缀与 Java/Spring 运行时调试说明 |
+| `implement` | 按 spec 或工单实施；本地化改用 DSH `skill` 工具加载 `tdd`/`code-review`，并补充 Maven/Gradle 编译与单测命令 |
 | `lesson-capture` | 任务收尾复盘，维护 MISTAKES.md 错题本 |
-| `prototype` | 为回答设计问题而写一次性原型 |
-| `retro` | 对一次编码会话做回顾 |
-| `setup-matt-pocock-skills` | 为本仓库配置 issue tracker、triage 标签、domain docs |
-| `skill-creator` | 新建、改进 skill，跑 eval 与 benchmark，优化 description 触发准确率 |
-| `tdd` | 测试驱动开发：red-green-refactor 与集成测试 |
-| `to-spec` | 把当前对话整理成 spec 并发到 issue tracker |
-| `to-tickets` | 把计划或 spec 拆成带依赖的 tracer-bullet 工单 |
-| `writing-for-agents` | 写给 Agent 看的文档：skill、AGENTS.md、CLAUDE.md |
+| `prototype` | 为回答设计问题而写一次性原型；本地化区分 Java 行为（事务、计算精度）须用真实 Java 原型或测试验证 |
+| `retro` | 对一次编码会话做回顾；本地化改用 DSH `skill` 工具加载 `writing-for-agents` |
+| `route-flow` | 按当前处境推荐该用哪个 skill 或流程（DSH + Java 开发路由） |
+| `setup-project-skills` | 为本仓库配置 issue tracker、triage 标签、domain docs、项目级原型偏好（`.agents/prototype-preferences.md`）；已本地化为 DSH 版，不再受锁文件管理 |
+| `skill-creator` | 新建、改进 skill，跑 eval 与 benchmark，优化 description 触发准确率；保留上游版本锁，未本地化 |
+| `tdd` | 测试驱动开发：red → green 循环，重构留到审查阶段；本地化补充 JUnit 5/AssertJ/Mockito 与 DSH `skill` 工具用法 |
+| `to-spec` | 把当前对话整理成 spec 并发到 issue tracker；本地化补充 Java/Spring Boot 说明 |
+| `to-tickets` | 把计划或 spec 拆成带依赖的 tracer-bullet 工单；本地化补充多 module 切分与 `setup-project-skills` 加载提示 |
+| `writing-for-agents` | 写给 Agent 看的文档：skill、AGENTS.md、CLAUDE.md；保留上游版本锁，未本地化 |
 
 ## 在 DSH 中使用
 
@@ -172,20 +179,20 @@ DSH 从 `~/.dsh/skills/<name>/` 加载 skill，本仓库的 `skills/` 是源码�
 | `skipped` | 文件内容与可执行位都一致；或目标是指向源目录的软链 | 不写 |
 | `skipped` + 原因 | 目标被占用（软链指向别处、目标不是目录） | 不写，退出码 2 |
 
-同步范围是 skill 整个目录，排除 `.git`、`__pycache__`、`.DS_Store`、`*-workspace` 运行时目录和符号链接。目标目录里本仓库没有的 skill（例如 DSH 自己装的 `find-skills`）只列在「仅 DSH 有」一行，不删除。
+同步范围是 skill 整个目录，排除 `.git`、`__pycache__`、`.DS_Store`、`*-workspace` 运行时目录和符号链接。目标目录里本仓库没有的 skill（例如只在 DSH 里安装、仓库未保存的其他 skill）只列在「仅 DSH 有」一行，不删除。
 
 `--target <目录>` 换目标目录，`--force` 把占用目标的软链或普通文件换成实体目录。退出码与 `skills.py` 一致：0 成功，1 用法或文件错误，2 有 skill 被跳过。
 
 ## 验证
 
 ```bash
-# 全部用例：11 个真实 GitHub 集成用例 + 8 个离线边界用例 + 6 个交互边界用例
+# 全部用例（29 个）：11 个真实 GitHub 集成用例 + 12 个离线边界用例 + 6 个交互边界用例
 GITHUB_TOKEN="$(gh auth token)" /usr/bin/python3 tools/pys/tests/test_skills.py
 
 # 只跑不联网的边界用例
 /usr/bin/python3 -m unittest -v tools.pys.tests.test_skills.OfflineBoundaryTests
 
-# DSH 同步脚本的离线用例：9 个命令行用例 + 8 个交互用例（不读写 ~/.dsh/skills）
+# DSH 同步脚本的离线用例（18 个）：9 个命令行用例 + 9 个交互用例（不读写 ~/.dsh/skills）
 /usr/bin/python3 tools/pys/tests/test_dsh_sync.py
 ```
 
@@ -195,6 +202,9 @@ GITHUB_TOKEN="$(gh auth token)" /usr/bin/python3 tools/pys/tests/test_skills.py
 
 ```bash
 /usr/bin/python3 skills/lesson-capture/scripts/mistake_review.py MISTAKES.md
+
+# 复盘脚本用例（30 个）
+/usr/bin/python3 -B skills/lesson-capture/tests/test_mistake_review.py
 ```
 
 ## 常见问题
@@ -224,6 +234,6 @@ Homebrew Python 的默认 CA 文件 `/Library/Frameworks/Python.framework/Versio
 ## 约定
 
 - 新增或修改 skill 走 `skills/<name>/SKILL.md`，frontmatter 至少包含 `name` 与 `description`。
-- 上游拉取的 skill 不要直接改；需要定制时先 `remove` 再以新来源维护，或在 `--target` 的独立目录里派生。`ij-debugger` 例外：它不在锁文件里，`remove` 与 `update` 都作用不到，按本仓库自研 skill 维护。
+- 上游拉取的 skill 不要直接改；需要定制时先 `remove` 再以新来源维护，或在 `--target` 的独立目录里派生。本地化后的 skill 与 `find-skills` 都不在锁文件里，`remove` 与 `update` 都作用不到，按仓库本地内容维护；`ij-debugger` 例外：它由 IDEA 插件随附、仓库本地保存，同样不在锁文件里。
 - 本仓库的约定见 `AGENTS.md`；`agents/global_agents.md` 是给其他项目用的全局工作约定模板，不约束本仓库，术语见 `GLOSSARY.md`，踩过的坑见 `MISTAKES.md`。
 - CI 只跑 gitleaks 密钥扫描。

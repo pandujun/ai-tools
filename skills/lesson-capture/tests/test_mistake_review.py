@@ -106,9 +106,19 @@ class JudgeableTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(why, "缺少规则字段")
 
-    def test_script_keyword_counts_as_judgement(self):
+    def test_script_and_project_paths_count_as_judgement(self):
+        """脚本路径与 Java 项目常见后缀的裸文件名都算具体路径。"""
         ok, _ = mr.judgeable("运行 scripts/validate_assets.py 并逐条读错误")
         self.assertTrue(ok)
+        for name in ("OrderService.java", "mapper/OrderMapper.xml",
+                     "build.gradle", "settings.gradle.kts", "schema.sql",
+                     "application.properties", "OrderDto.kt"):
+            token = mr.PATH_TOKEN.search(name)
+            self.assertIsNotNone(token, name)
+            self.assertEqual(token.group(0), name)
+            rule = f"改动涉及 {name} 时必须同步更新对应测试断言"
+            ok, why = mr.judgeable(rule)
+            self.assertTrue(ok, f"{name}: {why}")
 
     def test_keywords_alone_are_not_a_judgement_way(self):
         """「执行」「路径」这些字眼本身不算判定方式，必须落到命令或具体路径。"""

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to load the `setup-project-skills` skill with the `skill` tool (it is user-invoked, so the agent cannot load it on its own).
 
 ## Process
 
@@ -28,7 +28,8 @@ Break the work into **tracer bullet** tickets.
 
 <vertical-slice-rules>
 
-- Each slice cuts a narrow but COMPLETE path through every layer (schema, API, UI, tests): vertical, NOT a horizontal slice of one layer
+- Each slice cuts a narrow but COMPLETE path through every layer (DB schema → Mapper → Service → Controller → tests): vertical, NOT a horizontal slice of one layer. If the frontend lives in a separate repository, the backend slice stops at the API boundary and does not include a UI layer.
+- In a multi-module Maven/Gradle repo, a slice follows module boundaries: one slice need not span every layer of every module, only the layers inside the module(s) it touches.
 - A completed slice is demoable or verifiable on its own
 - Each slice is sized to fit in a single fresh context window
 - Any prefactoring should be done first
@@ -57,10 +58,18 @@ Iterate until the user approves the breakdown.
 
 ### 5. Publish the tickets to the configured tracker
 
-Publish the approved tickets. **How** depends on the tracker `/setup-matt-pocock-skills` configured; the tickets are the same either way, only the shape of the blocking edges changes:
+Publish the approved tickets. **How** depends on the tracker the `setup-project-skills` skill configured; the tickets are the same either way, only the shape of the blocking edges changes:
 
-- **Local files** → write one file per ticket under `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the per-ticket file template below: one ticket per file, never a single combined file.
+- **Local files** → write one file per ticket under the issues directory the project configured in `docs/agents/issue-tracker.md` (e.g., `docs/plan/<version>/<feature>/issues/<NN>-<slug>.md`), numbered from `01` in dependency order (blockers first). Each file's "Blocked by" lists the numbers/titles it depends on. Use the per-ticket file template below: one ticket per file, never a single combined file.
 - **A real issue tracker (GitHub, Linear, …)** → publish one issue per ticket in dependency order (blockers first) so each ticket's blocking edges can reference real identifiers. Use the platform's native blocking relationship where it has one; otherwise set each ticket's "Blocked by" to the blocking issues. If the source was an existing issue, make each ticket its sub-issue (tracker doc's operation). Apply the `ready-for-agent` triage label unless instructed otherwise; the tickets are agent-grabbable by construction.
+
+**Native blocking support:**
+- **GitHub**: use GitHub's native issue dependencies (blocked by / blocking) when the repo has them; set them via the API or UI
+- **Linear**: use Linear's native dependency edges (linked issues)
+- **Jira**: use issue links with the "blocks" / "is blocked by" link type
+- **内网 GitLab**: self-hosted GitLab only has native blocking issues on editions that ship the feature; if the instance does not support it, keep the text "Blocked by" edges in the issue body
+
+If the tracker supports native blocking edges, use them instead of text lists; otherwise fall back to text.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 
@@ -103,3 +112,7 @@ The end-to-end behaviour this ticket makes work, from the user's perspective, no
 </issue-template>
 
 In either form, avoid specific file paths or code snippets: they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
+
+## Fresh context
+
+Drafting and verifying each ticket in a fresh context keeps earlier tickets from biasing later ones. If the host supports sub-agents (fresh context per sub-agent), use one per ticket. If it does not, run the tickets sequentially in the current session with a single agent, keeping one ticket in focus at a time, and say in the breakdown that they were drafted in one session.

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+The issue tracker and triage label vocabulary follow the project's configured tracker convention (GitHub, GitLab local/self-hosted, Jira, an internal system, etc.). If no tracker is configured, ask the user. If the convention has not been provided to you, prompt the user to load the `setup-project-skills` skill with the DSH `skill` tool (this skill is user-invoked).
 
 ## Process
 
@@ -16,7 +16,7 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Write the spec using the template below, then publish it to the project issue tracker using its configured convention. Apply the project's configured triage label for the `ready-for-agent` role - no need for additional triage.
 
 <spec-template>
 
@@ -73,3 +73,7 @@ A description of the things that are out of scope for this spec.
 Any further notes about the feature.
 
 </spec-template>
+
+## Java / Spring Boot notes
+
+This spec format fits Spring Boot features and tickets: a new endpoint, a service behavior change, a scheduled job, a data migration, or a bug ticket that needs an agreed contract before coding. Implementation Decisions can name controllers, services, repositories, entities, DTOs, Spring configuration and migrations in language-neutral terms (module and interface names, not file paths); Testing Decisions can point at JUnit, MockMvc or Testcontainers tests as prior art. Keep the template itself language-agnostic.

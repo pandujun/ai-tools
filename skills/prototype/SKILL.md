@@ -5,7 +5,13 @@ description: Build a throwaway prototype to answer a design question. Use when t
 
 # Prototype
 
-A prototype is **throwaway code that answers a question**. The question decides the shape.
+A prototype is **disposable code that answers a question**. The question and the project's stack decide the shape.
+
+## Read project preferences first
+
+Before choosing a branch or writing prototype code, read the project-level preferences at `<repo>/.agents/prototype-preferences.md` (initialized by `setup-project-skills`). Apply them to the prototype: visual style, layout and interaction, content tone, tech stack, and anti-examples. If a section is `TBD`, ask the user when they are reachable or state the assumption at the top of the prototype.
+
+If the file does not exist, use global preferences or sensible defaults. Do not require or create the file just for a prototype. One-off requirements do not modify preferences. Before changing the file for a stable preference, get the user's confirmation.
 
 ## Pick a branch
 
@@ -19,8 +25,9 @@ The two branches produce very different artifacts, so getting this wrong wastes 
 ## Rules that apply to both
 
 1. **Throwaway from day one, and clearly marked as such.** Locate the prototype code close to where it will actually be used (next to the module or page it's prototyping for) so context is obvious, but name it so a casual reader can see it's a prototype, not production. For throwaway UI routes, obey whatever routing convention the project already uses; don't invent a new top-level structure.
-2. **Trivial to run.** A UI prototype starts from one command in the project's task runner: `pnpm <name>`, `python <path>`, `bun <path>`, etc. A logic demo is a single HTML file the user double-clicks. Either way, no thinking required to start it.
-3. **No persistence by default.** State lives in memory. Persistence is the thing the prototype is _checking_, not something it should depend on. If the question explicitly involves a database, hit a scratch DB or a local file with a clear "PROTOTYPE, wipe me" name.
-4. **Skip the polish.** No tests, no error handling beyond what makes the prototype _runnable_, no abstractions. The point is to learn something fast.
+2. **Trivial to run in the project's stack.** Choose the existing runner or a saved run configuration instead of introducing new tooling. Frontend UIs use the project's package manager/task runner, e.g. `pnpm <name>`, `python <path>`, or `bun <path>` as applicable. Java backend UIs can use a minimal Spring Boot app started with Maven `spring-boot:run` or Gradle `bootRun`; in an IDE host that supports it (such as IDEA), use a saved run configuration. A logic demo can be a single HTML file opened directly or a Java `main` run from the IDE/tooling. Report how to start it so the user does not have to work it out.
+3. **No persistence by default.** State lives in memory. Persistence is the thing the prototype is _checking_, not something it should depend on. If the question explicitly involves a database, use an isolated disposable store such as H2 in-memory or a throwaway Testcontainers instance, or a local scratch file with a clear "PROTOTYPE, wipe me" name. Never point a prototype at shared dev or production data.
+4. **Skip the polish.** No tests for the disposable prototype itself, no error handling beyond what makes it _runnable_, no abstractions. The point is to learn something fast. Java semantics that need trustworthy confirmation are verified in a Java prototype or targeted tests against the real code, as [LOGIC.md](LOGIC.md) explains.
 5. **Surface the state.** After every action (logic) or on every variant switch (UI), print or render the full relevant state so the user can see what changed.
-6. **Capture it when done.** Fold any validated decision into the real code, then capture the prototype itself as a **primary source**: commit it to a throwaway branch, out of main, and leave a context pointer to that branch on the implementation issue. Capture the answer too (the verdict and the question it settled) in the issue or a commit. The main branch keeps only the validated decision.
+6. **Capture the answer, keep commits optional.** Fold the validated decision into the real code when taking it forward. By default, keep the prototype uncommitted in the workspace and report its path, how to run it, and the answer it produced. Do not commit or push on your own. Commit to a temporary branch or isolated workspace only after the user explicitly agrees (push still needs its own approval). Even then, recording the verdict or a pointer in the implementation issue/commit is optional, not a completion requirement. The main branch keeps only the validated decision.
+7. **Clean up only after confirmation.** Keep the prototype files until the user confirms deletion or cleanup; otherwise leave them in place and report their paths. If the user consents to commit and cleanup, keep the retained source on the agreed branch/workspace before removing the working copy.

@@ -25,6 +25,18 @@ Word each question so "yes" accepts your recommended answer.
 
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. The _decisions_ are the user's: put each to them and wait.
+Cap the interview: at most 5 rounds. After the last round, ask the user whether to stop; if the user says stop at any point, stop and summarize the settled and open items. Run the interview to closure — don't leave questions hanging, and don't re-ask what the user already answered.
+
+Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it if the host supports independent sub-agents; otherwise batch the lookups in the current session and tell the user you're doing so. Don't ask the user for anything you could look up yourself. The _decisions_ are the user's: put each to them and wait.
+
+Do not act until the user confirms you have reached a shared understanding: no edits, no scaffolding, no implementation, no file writes — the output of this skill is the conversation itself.
+
+## DSH + Java 开发适用说明
+
+适用于 Spring Boot 项目的技术选型、分层/事务方案、MyBatis-Plus 用法取舍。Java 场景的取证线索：`build.gradle` / `pom.xml` 里的依赖与版本、Spring Boot 与 MyBatis-Plus 版本、`application.yml` / `application-*.yml` 的分层配置、`@Transactional` 传播与隔离级别、分层职责边界（Controller / Service / Mapper）与实体/字段命名。事实用真实源码与配置说话，不凭框架经验替用户拍板。
+
+保持同样的逐题提问与推荐答案（每轮问当前前沿问题，每题编号并给出推荐答案），差异只在问题内容落到 Java 语境里。
+
+不依赖 slash 命令、commit 或 MCP：取证用当前宿主已有的读文件 / 搜索 / 命令能力，缺能力时如实降级并说明。
 
 The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.

@@ -12,11 +12,31 @@ Pure computation, in-memory state, no I/O. Always deepenable: merge the modules 
 
 ### 2. Local-substitutable
 
-Dependencies that have local test stand-ins (PGLite for Postgres, in-memory filesystem). Deepenable if the stand-in exists. The deepened module is tested with the stand-in running in the test suite. The seam is internal; no port at the module's external interface.
+Dependencies that have local test stand-ins (H2 for portable SQL/JPA contracts, Testcontainers running Postgres/MySQL for dialect-specific behaviour, in-memory filesystem). Deepenable if the stand-in exists and faithfully reproduces the behaviour under test. The deepened module is tested with the stand-in running in the test suite. The seam is internal; no port at the module's external interface.
 
 ### 3. Remote but owned (Ports & Adapters)
 
-Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam. The deep module owns the logic; the transport is injected as an **adapter**. Tests use an in-memory adapter. Production uses an HTTP/gRPC/queue adapter.
+Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam. The deep module owns the logic; the transport is injected as an **adapter**. Tests use an in-memory adapter. Production uses an HTTP/gRPC/queue adapter: in Spring, for example, an adapter implementing the port delegates to a Feign client or gRPC stub; for a queue, a producer/consumer adapter implements the same port.
+
+```java
+public interface ShippingPort {
+    ShipmentResult ship(ShipmentCommand command);
+}
+
+@Component
+class FeignShippingAdapter implements ShippingPort {
+    private final ShippingClient feignClient; // @FeignClient or gRPC stub
+
+    public ShipmentResult ship(ShipmentCommand command) {
+        return ShippingResponseMapper.toResult(
+            feignClient.ship(ShippingRequestMapper.toRequest(command)));
+    }
+}
+
+class InMemoryShippingAdapter implements ShippingPort {
+    public ShipmentResult ship(ShipmentCommand command) { /* in-memory result */ }
+}
+```
 
 Recommendation shape: *"Define a port at the seam, implement an HTTP adapter for production and an in-memory adapter for testing, so the logic sits in one deep module even though it's deployed across a network."*
 
@@ -31,7 +51,7 @@ Third-party services (Stripe, Twilio, etc.) you don't control. The deepened modu
 
 ## Testing strategy: replace, don't layer
 
-- Old unit tests on shallow modules become waste once tests at the deepened module's interface exist; delete them.
+- Old unit tests on shallow modules become waste once tests at the deepened module's interface exist; propose deleting them, and execute the deletion only after the user confirms.
 - Write new tests at the deepened module's interface. The **interface is the test surface**.
 - Tests assert on observable outcomes through the interface, not internal state.
 - Tests should survive internal refactors, since they describe behaviour, not implementation. If a test has to change when the implementation changes, it's testing past the interface.

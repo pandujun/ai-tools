@@ -109,7 +109,7 @@ skills/
 | `diagnosing-bugs` | 本地化 | 1.0.0 | 模型 | — | 疑难 bug 与性能回退的诊断循环；补充 Java/Spring Boot 反馈回路（IDEA MCP 构建/运行、JUnit、Testcontainers、Actuator）与 DBX `dbx_explain_query` 优先 |
 | `domain-modeling` | 本地化 | 1.0.0 | 模型 | — | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；补充 Java 术语示例与 Maven/Gradle 多 module 约定 |
 | `find-skills` | 上游原样 | 1.0.0 | 模型 | — | 发现、搜索并安装 agent skill（`npx skills`）；更新前须经用户确认 |
-| `grilling` | 本地化 | 1.0.0 | 模型 | — | 就方案、决策或想法持续追问直到达成共识；补充 DSH + Java 取证说明 |
+| `grilling` | 本地化 | 1.0.1 | 模型 | — | 就方案、决策或想法持续追问直到达成共识；补充 DSH + Java 取证说明 |
 | `ij-debugger` | 插件随附 | 1.0.11* | 模型 | — | 用 IDE MCP 做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律；补充 DSH 工具名前缀与 Java/Spring 运行时调试 |
 | `implement` | 本地化 | 1.1.0 | 手动 | `tdd`、`code-review` | 按 spec 或工单实施；用 DSH `skill` 加载 `tdd`/`code-review`，验证走「IDEA MCP 优先，命令兜底」 |
 | `lesson-capture` | 自研 | 3.1.0 | 模型 | — | 任务收尾复盘，维护项目根 `MISTAKES.md` 错题本；`seen ≥3` 的问题经确认固化为规则 |
@@ -144,7 +144,7 @@ skills/
 | 某次评测运行产物与报告 | `skills/<skill>-workspace/iteration-<N>/` | 否（已忽略） |
 | 脚本 / 解析器 / CLI 的确定性单元测试 | `skills/<skill>/tests/` | 是 |
 
-当前已有评测用例的 skill：`dbx-mcp`、`design-grill`、`lesson-capture`、`setup-project-skills`；有单元测试的：`lesson-capture`（`tests/test_mistake_review.py`）。工作区：`dbx-mcp-workspace`、`design-grill-workspace`、`setup-project-skills-workspace`。
+当前已有评测用例的 skill：`dbx-mcp`、`design-grill`、`domain-modeling`、`grilling`、`lesson-capture`、`setup-project-skills`；有单元测试的：`lesson-capture`（`tests/test_mistake_review.py`）。工作区：`dbx-mcp-workspace`、`design-grill-workspace`、`domain-modeling-workspace`、`grilling-workspace`、`setup-project-skills-workspace`。
 
 行为评测与单元测试不能互相替代：行为评测回答 skill 是否被正确触发并产出合格结果，单元测试只保证脚本逻辑正确。工作区内的 `<config>` 目录用 `with_skill` / `old_skill` / `without_skill`，`grade.py` 需可重跑并复现 `grading.json` 与基准结果。细则见仓库根 [`AGENTS.md`](../AGENTS.md)。
 

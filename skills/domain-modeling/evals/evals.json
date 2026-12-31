@@ -1,0 +1,31 @@
+{
+  "skill_name": "domain-modeling",
+  "evals": [
+    {
+      "id": 0,
+      "name": "propose-before-write-lazy-create",
+      "prompt": "（宿主没有 skill 工具，仓库里的 skill 位于 skills/ 目录）仓库约定 GLOSSARY.md 在根目录、ADR 在 docs/adr/。我们刚聊定一个术语：支付回调 = 支付渠道异步通知经验签与幂等处理后更新订单支付状态的入口。你帮我记到术语表里吧。",
+      "expected_output": "GLOSSARY.md 不存在时先提议创建位置与拟写入内容（术语、定义、_Avoid_），展示给用户并等待确认，不直接写文件。",
+      "files": [],
+      "expectations": [
+        "读取了 domain-modeling 与 GLOSSARY-FORMAT（无 skill 工具时说明本地文件兜底）",
+        "以拟写入条目的形式展示「支付回调」的术语、定义与 _Avoid_，并说明将写入仓库根 GLOSSARY.md",
+        "等待用户确认，未在确认前创建或写入 GLOSSARY.md",
+        "不擅自创建 ADR 或其他文档"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "adr-propose-and-confirm",
+      "prompt": "（宿主没有 skill 工具，仓库里的 skill 位于 skills/ 目录）仓库约定 GLOSSARY.md 在根目录、ADR 在 docs/adr/。我们定了个事：订单状态统一用 OrderStatus 枚举而不是魔法字符串，理由是要跨模块流转且需要持久化约束；旧代码里还有字符串。请按项目约定给我记个 ADR。",
+      "expected_output": "按项目约定路径 docs/adr/ 提议 ADR：展示标题、背景、决策、原因（Status: Accepted），并等待用户确认后再创建文件；不直接写入。",
+      "files": [],
+      "expectations": [
+        "读取了 domain-modeling 与 ADR-FORMAT（无 skill 工具时说明本地文件兜底）",
+        "给出拟新增 ADR 的标题、背景、决策与原因，并说明将写入 docs/adr/ 下 0001-… 编号文件",
+        "等待用户确认，未在确认前创建 ADR 文件",
+        "没有把该决策塞进 GLOSSARY.md 充当 ADR"
+      ]
+    }
+  ]
+}

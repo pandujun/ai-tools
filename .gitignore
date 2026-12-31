@@ -3,3 +3,6 @@
 # .git/info/exclude 里的 /__pycache__/ 只匹配仓库根，够不着子目录
 __pycache__/
 /.workbuddy/**
+# 评测工作区（skills/<skill>-workspace/）：运行产物、fixture 与嵌套 .git 不进版本库
+/skills/*-workspace/
+

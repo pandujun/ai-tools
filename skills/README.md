@@ -105,7 +105,7 @@ skills/
 | `codebase-design` | 本地化 | 1.0.0 | 模型 | — | 深模块设计的共享词汇：接口、接缝、可测试性；补充 Java/Spring 示例 |
 | `dbx-mcp` | 自研 | 1.1.1 | 模型 | — | 通过 DBX MCP 查库、看表结构、执行 SQL 的固定流程、工具选择与错误恢复 |
 | `deep-module-report` | 本地化 | 1.0.0 | 手动 | `codebase-design`、`grilling`、`domain-modeling` | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；补充 Java/Spring Boot 多模块与 DSH 加载语义 |
-| `design-grill` | 本地化 | 1.0.0 | 手动 | `grilling`、`domain-modeling` | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling` |
+| `design-grill` | 本地化 | 1.1.0 | 手动 | `grilling`、`domain-modeling` | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling` |
 | `diagnosing-bugs` | 本地化 | 1.0.0 | 模型 | — | 疑难 bug 与性能回退的诊断循环；补充 Java/Spring Boot 反馈回路（IDEA MCP 构建/运行、JUnit、Testcontainers、Actuator）与 DBX `dbx_explain_query` 优先 |
 | `domain-modeling` | 本地化 | 1.0.0 | 模型 | — | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；补充 Java 术语示例与 Maven/Gradle 多 module 约定 |
 | `find-skills` | 上游原样 | 1.0.0 | 模型 | — | 发现、搜索并安装 agent skill（`npx skills`）；更新前须经用户确认 |
@@ -144,7 +144,7 @@ skills/
 | 某次评测运行产物与报告 | `skills/<skill>-workspace/iteration-<N>/` | 否（已忽略） |
 | 脚本 / 解析器 / CLI 的确定性单元测试 | `skills/<skill>/tests/` | 是 |
 
-当前已有评测用例的 skill：`dbx-mcp`、`lesson-capture`、`setup-project-skills`；有单元测试的：`lesson-capture`（`tests/test_mistake_review.py`）。工作区：`dbx-mcp-workspace`、`setup-project-skills-workspace`。
+当前已有评测用例的 skill：`dbx-mcp`、`design-grill`、`lesson-capture`、`setup-project-skills`；有单元测试的：`lesson-capture`（`tests/test_mistake_review.py`）。工作区：`dbx-mcp-workspace`、`design-grill-workspace`、`setup-project-skills-workspace`。
 
 行为评测与单元测试不能互相替代：行为评测回答 skill 是否被正确触发并产出合格结果，单元测试只保证脚本逻辑正确。工作区内的 `<config>` 目录用 `with_skill` / `old_skill` / `without_skill`，`grade.py` 需可重跑并复现 `grading.json` 与基准结果。细则见仓库根 [`AGENTS.md`](../AGENTS.md)。
 

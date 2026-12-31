@@ -114,25 +114,30 @@ Good interfaces make testing natural:
 
 1. **Accept dependencies, don't create them.**
 
-   ```typescript
+   ```java
    // Testable
-   function processOrder(order, paymentGateway) {}
+   Receipt processOrder(Order order, PaymentGateway gateway) {
+       return gateway.charge(order);
+   }
 
    // Hard to test
-   function processOrder(order) {
-     const gateway = new StripeGateway();
+   Receipt processOrder(Order order) {
+       PaymentGateway gateway = new StripeGateway();
+       return gateway.charge(order);
    }
    ```
 
 2. **Return results, don't produce side effects.**
 
-   ```typescript
+   ```java
    // Testable
-   function calculateDiscount(cart): Discount {}
+   Discount calculateDiscount(Cart cart) {
+       return new Discount(cart.total().multiply(0.1));
+   }
 
    // Hard to test
-   function applyDiscount(cart): void {
-     cart.total -= discount;
+   void applyDiscount(Cart cart) {
+       cart.setTotal(cart.total().subtract(calculateDiscount(cart).amount()));
    }
    ```
 

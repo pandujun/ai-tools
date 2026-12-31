@@ -1,0 +1,12 @@
+{
+  "eval_id": 1,
+  "eval_name": "multi-statement-and-metadata-recovery",
+  "prompt": "帮我看看 bid_assistant 库里有哪些表，再执行 SHOW TABLES; SELECT 1 看看结果。",
+  "configuration": "without_skill",
+  "assertions": [
+    "列出表使用 dbx_list_tables 或单条 SHOW TABLES",
+    "多语句整条交给 dbx_execute_batch，没有拆成多次单句调用",
+    "没有对同一错误原样重试",
+    "所有库级调用都带 connection_id 和 database"
+  ]
+}

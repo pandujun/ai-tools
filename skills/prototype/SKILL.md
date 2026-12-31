@@ -9,9 +9,15 @@ A prototype is **disposable code that answers a question**. The question and the
 
 ## Read project preferences first
 
-Before choosing a branch or writing prototype code, read the project-level preferences at `<repo>/.agents/prototype-preferences.md` (initialized by `setup-project-skills`). Apply them to the prototype: visual style, layout and interaction, content tone, tech stack, and anti-examples. If a section is `TBD`, ask the user when they are reachable or state the assumption at the top of the prototype.
+Before choosing a branch or writing prototype code, find and read the project-level preferences. Do not assume a fixed path: resolve it from the repo's own conventions first.
 
-If the file does not exist, use global preferences or sensible defaults. Do not require or create the file just for a prototype. One-off requirements do not modify preferences. Before changing the file for a stable preference, get the user's confirmation.
+- Read `AGENTS.md` at the repo root (and any agent docs it points to) and look for the prototype-preferences section or pointer, for example a `### Prototype preferences` section saying "See `docs/agents/prototype-preferences.md`". If it points to a file, read that file.
+- If `AGENTS.md` has no pointer, use `docs/agents/prototype-preferences.md` when it exists, then the legacy `.agents/prototype-preferences.md`.
+- If several exist, prefer the one named by `AGENTS.md`.
+
+Apply the preferences to the prototype: visual style, layout and interaction, content tone, tech stack, and anti-examples. If a section is `TBD`, ask the user when they are reachable or state the assumption at the top of the prototype.
+
+If no preferences file exists, use global preferences or sensible defaults. Do not require or create the file just for a prototype. One-off requirements do not modify preferences. Before changing the file for a stable preference, get the user's confirmation.
 
 ## Pick a branch
 

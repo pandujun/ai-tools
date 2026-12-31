@@ -1,9 +1,28 @@
-## Agent skills
+## Skill 配置
 
-### Issue tracker
+### 问题跟踪
 
-Issues live as GitHub issues in `pandujun/ai-tools`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+问题记录在 `pandujun/ai-tools` 仓库的 GitHub Issues 中，使用 `gh` 命令行管理。详见 `docs/agents/issue-tracker.md`。
 
-### Domain docs
+### 领域文档
 
-single-context. See `docs/agents/domain.md`.
+采用单上下文布局。详见 `docs/agents/domain.md`。
+
+## Skill 测试与评测
+
+给 skill 写测试前先按下表选位置，不要放到 skill 目录旁边或 `/tmp`：
+
+| 测什么 | 写在哪里 | 说明 |
+| --- | --- | --- |
+| 评测用例定义：提示词、预期输出、断言 | `skills/<skill>/evals/evals.json` | 按 `skill-creator` 的评测用例格式；长期资产，进版本库 |
+| 评测运行产物与报告：某次迭代的执行结果、评分、快照 | `skills/workspace/<skill>-workspace/iteration-<N>/` | 每次迭代一个 `iteration-N/`。内部按用例与配置分目录：`eval-<id>-<config>/`（`eval_metadata.json`、`outputs/`、`<config>/run-1/grading.json` 等），迭代根放 `grade.py`、`benchmark.json`、`benchmark.md`、`review.html` |
+| 确定性单元测试：脚本、解析器、CLI 的自动化测试 | `skills/<skill>/tests/` | 如 `skills/lesson-capture/tests/test_mistake_review.py`，用 Python `unittest` 或项目约定跑 |
+| 仓库工具脚本的测试 | `tools/pys/tests/` | 测 `tools/pys/*.py`，不属于单个 skill |
+
+约定：
+
+- 用例与运行产物分开：用例进 `skills/<skill>/evals/evals.json`，某次跑出来的结果与临时仓库快照进 `skills/workspace/<skill>-workspace/`。
+- 工作区命名固定为 `skills/workspace/<skill>-workspace/`；当前已有 `dbx-mcp-workspace`、`setup-project-skills-workspace`。不要再建 `skills/<skill>-workspace/`（skill 同级的旧位置），也不要用临时目录存放评测结果。
+- 评测运行目录里的 `<config>` 用 `with_skill` / `old_skill`（改进已有 skill 时对比旧版）或 `without_skill`（新建 skill 的未加载基线）；`grade.py` 要能重跑并复现 `grading.json` 与基准结果。
+- `skills/workspace/` 下的评测产物随仓库提交（已在 `.gitignore` 中取消忽略）；`__pycache__`、`.pyc` 等缓存不提交。
+- 测试一个 skill 时按类型组合：行为评测走 `evals/evals.json` + `skills/workspace/`，脚本逻辑用 `tests/` 里的单元测试；不要用单元测试代替 skill 行为评测。

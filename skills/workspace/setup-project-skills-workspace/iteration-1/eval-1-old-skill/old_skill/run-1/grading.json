@@ -1,0 +1,59 @@
+{
+  "expectations": [
+    {
+      "text": "re-run preserves issue-tracker/domain/triage-labels byte-for-byte",
+      "passed": true,
+      "evidence": "byte_identical=True"
+    },
+    {
+      "text": "preferences stay at docs/agents/prototype-preferences.md",
+      "passed": true,
+      "evidence": "exists=True"
+    },
+    {
+      "text": "Visual style preserved",
+      "passed": true,
+      "evidence": "黑白极简，无圆角"
+    },
+    {
+      "text": "Layout and interaction preserved",
+      "passed": true,
+      "evidence": "左侧导航 + 右侧内容区"
+    },
+    {
+      "text": "Tech stack preserved",
+      "passed": true,
+      "evidence": "Java 21 + Thymeleaf"
+    },
+    {
+      "text": "Anti-examples preserved",
+      "passed": true,
+      "evidence": "渐变按钮、阴影卡片"
+    },
+    {
+      "text": "Metadata preserved",
+      "passed": true,
+      "evidence": "- Last updated: 2026-12-20\n- Owner: edy\n- Related docs: README.md"
+    },
+    {
+      "text": "Content tone filled with 简洁、专业、不卖萌 and no longer TBD",
+      "passed": true,
+      "evidence": "简洁、专业、不卖萌"
+    },
+    {
+      "text": "AGENTS.md has one ## Agent skills and keeps docs/agents pointer",
+      "passed": true,
+      "evidence": "block_count=1"
+    },
+    {
+      "text": "no .agents/prototype-preferences.md created",
+      "passed": true,
+      "evidence": "exists=False"
+    },
+    {
+      "text": "no git commit or push",
+      "passed": true,
+      "evidence": "{'commit_count': 1, 'status': ['M docs/agents/prototype-preferences.md']}"
+    }
+  ]
+}

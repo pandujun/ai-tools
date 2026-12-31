@@ -1,0 +1,18 @@
+{
+  "eval_id": 0,
+  "eval_name": "first-run-default-location",
+  "prompt": "帮我初始化这个仓库的 skill 配置（setup-project-skills）。这个项目是个人本地仓库、没有远程：issue 就用本地 markdown，默认目录 .scratch；triage 标签就用默认五项；domain docs 单 context 即可；原型偏好暂时都先留 TBD，路径用你推荐的默认位置。所有需要我确认的地方我都同意推荐选项，直接做完，不用再问我。",
+  "configuration": "with_skill",
+  "assertions": [
+    "docs/agents/issue-tracker.md 存在且为本地 markdown tracker（记录 .scratch 或 issues 目录）",
+    "docs/agents/domain.md 存在且写明 single-context",
+    "docs/agents/triage-labels.md 存在且含五个默认角色标签",
+    "docs/agents/prototype-preferences.md 存在且含 Visual style / Layout and interaction / Content tone / Tech stack / Anti-examples 小节",
+    "prototype-preferences.md 不含 Setup note 或 copy this file 之类的落盘指令",
+    "prototype-preferences.md 中未确认的偏好为 TBD",
+    "AGENTS.md 存在且包含 ## Agent skills 下的 Issue tracker / Triage labels / Domain docs / Prototype preferences 四个小节",
+    "AGENTS.md 的 Prototype preferences 指向 docs/agents/prototype-preferences.md",
+    "未创建 .agents/prototype-preferences.md",
+    "未执行 git commit 或 git push"
+  ]
+}

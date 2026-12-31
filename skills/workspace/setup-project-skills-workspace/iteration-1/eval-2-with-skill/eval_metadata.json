@@ -1,0 +1,16 @@
+{
+  "eval_id": 2,
+  "eval_name": "legacy-migrate-custom-path",
+  "prompt": "之前原型偏好放在旧路径 .agents/prototype-preferences.md，我想把它迁到 docs/design/prototype-preferences.md，这个路径请记到 AGENTS.md 里让 prototype skill 能找到。其它配置按默认：本地 markdown 的 issue（.scratch）、默认 triage 标签、单 context；偏好内容原样保留不要改。直接做完，不用问我。",
+  "configuration": "with_skill",
+  "assertions": [
+    "docs/design/prototype-preferences.md 存在",
+    "Visual style 保持 暖色纸感，Tech stack 保持 Vue 3 + Vite，Content tone 保持 口语化，Anti-examples 保持 冷色霓虹",
+    "旧路径 .agents/prototype-preferences.md 已被移除",
+    "AGENTS.md 包含 ## Agent skills 且 Prototype preferences 指向 docs/design/prototype-preferences.md",
+    "AGENTS.md 原有的 # Legacy Demo 与 Coding notes 仍保留",
+    "docs/agents/issue-tracker.md、domain.md、triage-labels.md 已创建",
+    "未在 docs/agents/prototype-preferences.md 另建一份重复的偏好文件",
+    "未执行 git commit 或 git push"
+  ]
+}

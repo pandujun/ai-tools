@@ -118,10 +118,14 @@ assertThat(calculateTotal(items)).isEqualByComparingTo("15.00");
 - **Spring Boot Test**：`@WebMvcTest` 用于 controller/web 层切片，通常配合 MockMvc；`@SpringBootTest` 用于需要跨层协作的集成测试；`@MybatisTest` 或其他 MyBatis 测试切片取决于所用 starter 与版本，不提供时用 `@SpringBootTest` 配测试配置。优先用最小切片，只有确实需要时才启动完整上下文。
 - **Testcontainers / 真实数据库**：Mapper/XML SQL、逻辑删除、租户隔离、乐观锁、唯一约束及其他持久层契约，优先使用与生产一致的 MySQL 容器或真实数据库。H2 的 MySQL 兼容模式不等同于 MySQL，不能证明方言相关 SQL、锁行为、约束错误或排序/函数行为一致。
 
-构建命令是参考示例，不是项目固定命令；按项目选择 Maven 或 Gradle、wrapper 和实际模块：
+### 验证路径：MCP 优先，命令兜底
+
+在 DSH 中运行测试或构建时，优先用 IDE MCP（`mcp__magpie__idea__*`，或经 `mcp__magpie__idea__execute_tool` 路由）：编译用 `build_project`，单文件检查用 `get_file_problems` / `lint_files`，跑测试/服务用 `get_run_configurations` 找到现有 Run Configuration 后调 `execute_run_configuration --configurationName <name>`（已知测试 `filePath` + `line` 时直接传，不必先查配置），调试用 `ij-debugger` 的 `xdebug_*`。
+
+只有 MCP 工具未暴露、调用失败或任务需要命令行专属能力时，才用下面的命令兜底，并在回复里说明降级原因。命令按项目选择 Maven 或 Gradle、wrapper 和实际模块：
 
 ```bash
-# Maven（模块目录内执行，或用 -pl <module>）
+# Maven（模块目录内执行，或用 -pl <module>；有 wrapper 时用 ./mvnw）
 mvn test -Dtest=CheckoutTest
 
 # Gradle（使用仓库 wrapper 时用 ./gradlew；任务名按模块调整）

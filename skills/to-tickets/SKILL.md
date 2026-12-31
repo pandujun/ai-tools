@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to load the `setup-project-skills` skill with the `skill` tool (it is user-invoked, so the agent cannot load it on its own).
+The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to load the `setup-project-skills` skill with the `skill` tool (it is user-invoked, so the agent cannot load it on its own). When `docs/agents/triage-labels.md` is missing, use the default `ready-for-agent` label for agent-ready tickets and say so once in the breakdown.
 
 ## Process
 

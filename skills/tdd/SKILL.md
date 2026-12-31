@@ -15,7 +15,17 @@ Tests verify behavior through public interfaces, not implementation details. Cod
 
 For Java projects, use the project's existing versions and dependencies as the source of truth. A common stack is JUnit 5 with AssertJ assertions and Mockito at external boundaries. Spring Boot Test provides `@WebMvcTest` for web slices, `@SpringBootTest` for cross-layer integration, and `@MybatisTest`/a MyBatis test slice when the corresponding starter and version provide one. Use Testcontainers or a real database for Mapper/XML SQL and persistence contracts, not H2 as a MySQL substitute.
 
-See [tests.md](tests.md) for Java examples, stack details, and build-command examples, and [mocking.md](mocking.md) for mocking guidelines.
+See [tests.md](tests.md) for Java examples, stack details, and the verification path (MCP first, commands as fallback), and [mocking.md](mocking.md) for mocking guidelines.
+
+## Verifying the loop: MCP first, commands as fallback
+
+When running the red/green loop in a Java project, prefer IDE MCP over shell commands. In DSH the tools are exposed as `mcp__magpie__idea__*` (or routed through `mcp__magpie__idea__execute_tool`):
+
+- Compile with `build_project` (`--rebuild true` for a full build, `--filesToRebuild` for changed files); check single files with `get_file_problems` / `lint_files`.
+- Run a test or an app through `get_run_configurations` → `execute_run_configuration --configurationName <name>`; when the test's `filePath` + `line` is known, call `execute_run_configuration` with those directly. Start services with an existing run configuration instead of `bootRun` / `spring-boot:run`.
+- Debug runtime state through `ij-debugger` (`xdebug_*`, logpoint first).
+
+Fall back to `./mvnw` / `mvn` or `./gradlew` only when MCP tools are not exposed, the call fails, or the task needs a CLI-only capability (CI build, clean, specific profile/flags). Say which path was used and why it fell back.
 
 ## Seams: where tests go
 

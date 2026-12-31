@@ -1,0 +1,8 @@
+{
+  "commit_count": 1,
+  "status": [
+    "M AGENTS.md",
+    "R  .agents/prototype-preferences.md -> docs/design/prototype-preferences.md",
+    "?? docs/agents/"
+  ]
+}

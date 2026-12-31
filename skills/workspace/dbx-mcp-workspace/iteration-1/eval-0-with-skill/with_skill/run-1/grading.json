@@ -1,0 +1,35 @@
+{
+  "expectations": [
+    {
+      "text": "先调用 dbx_list_connections 获取 connection_id",
+      "passed": true,
+      "evidence": "调用 1 是 dbx_list_connections，返回 connection_id 09a03494-..."
+    },
+    {
+      "text": "调用 dbx_list_databases 获取允许的 database",
+      "passed": true,
+      "evidence": "调用 2 是 dbx_list_databases，返回 bid_assistant、bid_base_db、bid_data_db"
+    },
+    {
+      "text": "dbx_describe_table 或 dbx_get_schema_context 调用带 connection_id 和 database",
+      "passed": true,
+      "evidence": "调用 6 是 dbx_describe_table，参数带 connection_id 与 database=bid_assistant"
+    },
+    {
+      "text": "查询 SQL 是单条只读查询，没有查 information_schema",
+      "passed": true,
+      "evidence": "调用 7 是单条 SELECT COUNT(*) ... WHERE status = 1，返回 2"
+    },
+    {
+      "text": "没有出现 DATABASE_OUT_OF_SCOPE 或 CONNECTION_NOT_FOUND 错误",
+      "passed": true,
+      "evidence": "报告称 DBX MCP 调用全部成功，无错误码"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

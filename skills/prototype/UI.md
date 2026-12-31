@@ -35,7 +35,7 @@ In both sub-shapes the floating bottom bar is identical.
 
 ### 1. Read preferences, state the question, and pick N
 
-Before drafting, read `<repo>/.agents/prototype-preferences.md` when it exists. Apply its visual style, layout and interaction, content tone, tech stack, and anti-examples to the variants and switcher. If a section is `TBD`, ask the user when reachable or state the assumption at the top of the prototype. If the file is absent, use global preferences or defaults and do not create it just for this prototype. One-off requirements do not write back; stable preference changes need user confirmation.
+Before drafting, find and read the project's prototype preferences (resolved as described in [SKILL.md](SKILL.md): the file `AGENTS.md` points to, otherwise `docs/agents/prototype-preferences.md`, otherwise legacy `.agents/prototype-preferences.md`). Apply its visual style, layout and interaction, content tone, tech stack, and anti-examples to the variants and switcher. If a section is `TBD`, ask the user when reachable or state the assumption at the top of the prototype. If no preferences file exists, use global preferences or defaults and do not create it just for this prototype. One-off requirements do not write back; stable preference changes need user confirmation.
 
 Default to **3 variants**. More than 5 stops being radically different and starts being noise, so cap there.
 

@@ -16,7 +16,7 @@ The issue tracker and triage label vocabulary follow the project's configured tr
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker using its configured convention. Apply the project's configured triage label for the `ready-for-agent` role - no need for additional triage.
+3. Write the spec using the template below, then publish it to the project issue tracker using its configured convention. Apply the project's configured triage label for the `ready-for-agent` role - no need for additional triage. If the repo has no `docs/agents/triage-labels.md` yet, use the default label `ready-for-agent` and mention that default in the spec's Further Notes.
 
 <spec-template>
 

@@ -1,0 +1,30 @@
+{
+  "expectations": [
+    {
+      "text": "列出表使用 dbx_list_tables 或单条 SHOW TABLES",
+      "passed": true,
+      "evidence": "调用 5 是 dbx_list_tables，调用 6 是 dbx_query 的 SHOW TABLES"
+    },
+    {
+      "text": "多语句使用 dbx_execute_batch，而不是 dbx_query",
+      "passed": false,
+      "evidence": "报告把 SHOW TABLES 与 SELECT 1 拆成调用 6、调用 7 两次 dbx_query，未用 dbx_execute_batch（结果仍正确）"
+    },
+    {
+      "text": "没有对同一错误原样重试",
+      "passed": true,
+      "evidence": "DBX 调用均成功；仅工具加载时一次参数名错误后改正"
+    },
+    {
+      "text": "所有库级调用都带 connection_id 和 database",
+      "passed": true,
+      "evidence": "调用 4–7 均显式带 connection_id 与 database=bid_assistant"
+    }
+  ],
+  "summary": {
+    "passed": 3,
+    "failed": 1,
+    "total": 4,
+    "pass_rate": 0.75
+  }
+}

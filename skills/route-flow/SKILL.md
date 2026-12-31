@@ -1,6 +1,6 @@
 ---
 name: route-flow
-description: Route Flow — choose which skill or flow fits your situation in DSH + Java development. A router over the skills in this repo.
+description: Route Flow — choose which skill or flow fits your situation in DSH + Java development. A router over the skills installed from this repo; items marked 「若仓库有对应 skill」 are not installed here and list their fallback.
 disable-model-invocation: true
 ---
 
@@ -18,12 +18,14 @@ This router is written for DSH + Java development (Spring Boot, Maven/Gradle, mu
 
 - **Loading skills**: in DSH, load other skills with the `skill` tool by name (for example `skill` with `tdd`); don't use slash-command invocation. If the host has no `skill` tool, tell the user which skill to load, or point them at its `SKILL.md` (DSH installs skills under `~/.dsh/skills/<name>/SKILL.md`).
 - **Context operations**: DSH 下用新建会话 / 压缩 / 交接摘要；无则向用户说明，如宿主支持则用宿主命令。There are no clear, compact, or handoff slash commands to assume.
+- **验证（构建 / 测试 / 运行 / 调试）**: 统一 **MCP 优先，命令兜底**。先看会话是否暴露 IDE MCP（DSH 中为 `mcp__magpie__idea__*`，或 `mcp__magpie__idea__execute_tool` 路由）：编译用 `build_project`、单文件检查用 `get_file_problems` / `lint_files`、跑测试或启动服务用 `get_run_configurations` → `execute_run_configuration`、运行时调试用 `ij-debugger` 的 `xdebug_*`。只有 MCP 未暴露、调用失败或需要命令行专属能力（CI 全量构建、clean 等）时才回退到 `./mvnw` / `./gradlew` / `mvn` / `gradle`，并说明降级原因。
 - **Missing skills**: 若仓库有对应 skill 则加载，否则向用户说明缺失并建议替代。Check the repo's `skills/` directory and the host's available skills before saying a skill is missing.
 - **Java routing**:
 
   | Situation | Route |
   | --- | --- |
   | New feature or behaviour change in a Spring Boot / multi-module Maven or Gradle repo | `design-grill` → `to-spec` → `to-tickets` → `implement` (driving `tdd` and `code-review`) |
+  | Build, test, start service, or runtime debugging in a Java repo | **IDE MCP first**: `build_project` / `get_file_problems` / `get_run_configurations` → `execute_run_configuration`, and `xdebug_*` via `ij-debugger`; fall back to `./mvnw` / `./gradlew` / `mvn` / `gradle` only when MCP tools are unavailable, fail, or a CLI-only feature is required |
   | Hard bug, flaky test, performance regression, or a branch that resists a first glance | `diagnosing-bugs`; add `ij-debugger` when you need JVM breakpoints, logpoints, stepping, or runtime values |
   | Database, SQL, schema, or DBX MCP investigation | `dbx-mcp` when DBX MCP tools are available |
   | Refactor / architecture deepening | `deep-module-report` → `codebase-design` → `tdd` / `code-review` |
@@ -113,4 +115,4 @@ Off the main flow entirely.
 
 ## Precondition
 
-**`setup-project-skills`** (load with the `skill` tool): run before your first engineering flow to configure the issue tracker, triage labels, doc layout, and project-level prototype preferences (`.agents/prototype-preferences.md`) the other skills assume. Custom issue trackers also work.
+**`setup-project-skills`** (load with the `skill` tool): run before your first engineering flow to configure the issue tracker, triage labels, doc layout, and project-level prototype preferences (`docs/agents/prototype-preferences.md`, pointed to from `AGENTS.md`) the other skills assume. Custom issue trackers also work. Safe to re-run: it preserves prior choices and only fills gaps or applies requested changes.

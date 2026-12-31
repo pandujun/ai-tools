@@ -29,7 +29,7 @@ Confirm these with a Java prototype or targeted tests against the real Java code
 
 ### 1. State the question and read preferences
 
-Read `<repo>/.agents/prototype-preferences.md` first when it exists and apply its visual style, layout/interaction, content tone, tech stack, and anti-examples. If it is absent, use global preferences or defaults; do not create it for a one-off prototype. Do not write one-off requirements back. Stable preference changes need user confirmation.
+Find and read the project's prototype preferences first (resolved as described in [SKILL.md](SKILL.md): the file `AGENTS.md` points to, otherwise `docs/agents/prototype-preferences.md`, otherwise legacy `.agents/prototype-preferences.md`) and apply its visual style, layout/interaction, content tone, tech stack, and anti-examples. If none exists, use global preferences or defaults; do not create it for a one-off prototype. Do not write one-off requirements back. Stable preference changes need user confirmation.
 
 Before writing code, write down what state model and what question you're prototyping. One paragraph, at the top of the demo (in a visible intro, not just a comment; for a console demo, print it on startup). A logic prototype that answers the wrong question is pure waste, so make the question explicit so it can be checked later, whether the user is watching now or returning to it AFK.
 

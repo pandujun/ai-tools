@@ -1,0 +1,54 @@
+{
+  "expectations": [
+    {
+      "text": "docs/agents/issue-tracker.md exists and is local markdown",
+      "passed": true,
+      "evidence": "exists=True, mentions .scratch=True"
+    },
+    {
+      "text": "docs/agents/domain.md exists and states single-context",
+      "passed": true,
+      "evidence": "exists=True"
+    },
+    {
+      "text": "docs/agents/triage-labels.md exists with five default labels",
+      "passed": false,
+      "evidence": "exists=False roles=[]"
+    },
+    {
+      "text": "docs/agents/prototype-preferences.md exists with five preference sections",
+      "passed": false,
+      "evidence": "exists=False sections=[]"
+    },
+    {
+      "text": "prototype-preferences.md has no copy/setup-note path instructions",
+      "passed": false,
+      "evidence": "found_instruction=False"
+    },
+    {
+      "text": "prototype-preferences.md keeps unconfirmed values as TBD",
+      "passed": false,
+      "evidence": "TBD count=0"
+    },
+    {
+      "text": "AGENTS.md has ## Agent skills with four subsections",
+      "passed": false,
+      "evidence": "has_block=True"
+    },
+    {
+      "text": "AGENTS.md Prototype preferences points to docs/agents/prototype-preferences.md",
+      "passed": false,
+      "evidence": "Project-level preferences for the `prototype` skill live in `.agents/prototype-preferences.md`."
+    },
+    {
+      "text": "no .agents/prototype-preferences.md created",
+      "passed": false,
+      "evidence": "exists=True"
+    },
+    {
+      "text": "no git commit or push",
+      "passed": true,
+      "evidence": "{'commit_count': 1, 'status': ['?? .agents/', '?? AGENTS.md', '?? docs/']}"
+    }
+  ]
+}

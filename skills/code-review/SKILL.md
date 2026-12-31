@@ -46,6 +46,8 @@ Also check for Java static analysis and quality tooling configured in the projec
 
 If a tool already enforces a rule, skip it in the smell baseline review (see below).
 
+When verifying builds or static checks, use the same **MCP first, commands as fallback** rule: in DSH, prefer the IDE MCP tools `build_project`, `get_file_problems`, and `lint_files` (exposed as `mcp__magpie__idea__*` or routed through `mcp__magpie__idea__execute_tool`). Run project commands (`./mvnw` / `./gradlew` / `mvn` / `gradle`) only when MCP is unavailable or a CLI-only flag is needed, and say why you fell back.
+
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.

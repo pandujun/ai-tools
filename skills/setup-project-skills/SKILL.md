@@ -1,6 +1,6 @@
 ---
 name: setup-project-skills
-description: "Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, domain doc layout, and project-level prototype preferences. Run once before first use of the other engineering skills."
+description: "Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, domain doc layout, and project-level prototype preferences. Run before first use; safe to re-run to update an existing setup without losing prior choices."
 disable-model-invocation: true
 ---
 
@@ -9,9 +9,9 @@ disable-model-invocation: true
 Scaffold the per-repo configuration that the engineering skills assume:
 
 - **Issue tracker**: where issues live — whatever convention the project already uses (GitHub, GitLab.com or self-hosted GitLab, Codeup, Jira, local markdown, ...)
-- **Triage labels**: the strings used for the five canonical triage roles
+- **Triage labels**: the strings used for the five canonical triage roles (`to-spec` / `to-tickets` rely on `ready-for-agent`; the `triage` skill uses the full set when installed)
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
-- **Prototype preferences**: project-level preferences for the `prototype` skill, stored in `.agents/prototype-preferences.md`
+- **Prototype preferences**: project-level preferences for the `prototype` skill, stored wherever the repo keeps them (default `docs/agents/prototype-preferences.md`, decided with the user) and pointed to from `AGENTS.md`
 
 In DSH, project conventions live in `AGENTS.md`, and other skills are loaded with the `skill` tool. This skill assumes no Claude-only slash commands; see **Host adaptation** in step 4 for what to do when a host lacks a capability.
 
@@ -24,21 +24,22 @@ This is a prompt-driven skill, not a deterministic script. Explore, present what
 Look at the current repo to understand its starting state. Read whatever exists; don't assume:
 
 - `git remote -v` and `.git/config`: which host is this repo on? GitHub, GitLab (gitlab.com or a self-hosted/enterprise host), Codeup, or something else? There may also be no remote at all.
-- `AGENTS.md` at the repo root: does it exist? Is there already an `## Agent skills` section, or a context pointer to `.agents/prototype-preferences.md`?
+- `AGENTS.md` at the repo root: does it exist? Is there already an `## Agent skills` section (or a localized equivalent, e.g. `## Skill 配置`), or a pointer to the prototype-preferences file? If a pointer exists, record the path it names — that path is authoritative for this repo.
 - `docs/agents/issue-tracker.md`: if it exists, it records the project's tracker convention (and, for a local tracker, the configured issues directory) — read it before proposing anything.
 - `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists and is a glossary of domain terms (not, say, the agent context file `AGENTS.md` links to), offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
 - `docs/adr/` and any per-module `docs/adr/` directories (for example `src/*/docs/adr/` or `<module>/docs/adr/` in a multi-module Maven/Gradle repo)
 - `docs/agents/`: does this skill's prior output already exist?
 - The local-markdown issues directory: `.scratch/` is the default, but the project may already use another directory recorded in `docs/agents/issue-tracker.md`
-- `.agents/prototype-preferences.md`: do project-level prototype preferences already exist?
-- Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
+- Prototype preferences: read the file `AGENTS.md` points to if any, else `docs/agents/prototype-preferences.md`, else the legacy `.agents/prototype-preferences.md`, and record their contents. If the legacy file is the only one, mark that it should be migrated. If the repo has its own location convention, note it so Section D can offer it.
+- **First run or re-run?** If any of this skill's prior output exists (`docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/triage-labels.md`, prototype preferences, or an agent-skills block in `AGENTS.md`), treat this as a **re-run**: load the existing configuration as the baseline, keep every prior answer unless the user changes it, and only fill gaps or apply requested changes. Only when none of these exist is it a **first run**.
+- Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This is optional: the triage label table is still needed because `to-spec` / `to-tickets` apply `ready-for-agent`.
 - [Bounded contexts](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense. Almost every repo has just one.
 
 ### 2. Present findings and ask
 
 Summarise what's present and what's missing. Then take the sections in order. One section, one answer, then the next.
 
-Lead each section with the recommended answer so the user can accept it in a word. Give a one-line explainer only when the choice genuinely branches; skip the section entirely when exploration already settled it (Section B when `triage` isn't installed, Section C when there's only one bounded context, Section D when `.agents/prototype-preferences.md` already exists).
+Lead each section with the recommended answer so the user can accept it in a word. Give a one-line explainer only when the choice genuinely branches; skip the section entirely when exploration already settled it (Section C when there's only one bounded context). On a re-run, lead with the existing value as the recommendation and only ask about things that are missing, inconsistent, or that the user asked to change; never re-ask settled questions just to reconfirm them.
 
 **Section A: Issue tracker.**
 
@@ -55,9 +56,9 @@ Record the choice in `docs/agents/issue-tracker.md`; for a local markdown tracke
 
 A GitHub or GitLab tracker needs a reachable repo. When the user picks one and no `git remote` points at that host, get the repo URL from them and wire it up (`git init` if needed, `git remote add origin <url>`) before going further. Done when `gh repo view` / `glab repo view` (or the host's API with the project's configured credentials) prints the project from inside this directory; if it can't, stop and tell the user what's missing. For enterprise/intranet hosts, confirm the host is reachable and credentials are already configured; don't print or store credentials.
 
-**Section B: Triage label vocabulary.** Skip this section entirely if the `triage` skill isn't installed (exploration told you), since an uninstalled skill needs no labels.
+**Section B: Triage label vocabulary.** Always run this section: `to-spec` and `to-tickets` apply the `ready-for-agent` label, and an installed `triage` skill uses all five roles.
 
-If it is installed, ask exactly one question:
+Ask exactly one question:
 
 > Do you want to keep the default triage labels? (recommended: **yes**; or map them to the project's existing labels/statuses if the tracker already has a convention)
 
@@ -67,15 +68,21 @@ The defaults are the five canonical roles, each label string equal to its name: 
 
 Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found several bounded contexts. Then confirm which layout they want.
 
-**Section D: Prototype preferences.** The `prototype` skill reads `<repo>/.agents/prototype-preferences.md` before building a prototype, so throwaway prototypes match the project's visual style, layout and interaction, content tone and tech stack. If `.agents/prototype-preferences.md` already exists, do not overwrite it — show the user that it will be kept as-is. Otherwise write it from [prototype-preferences.md](./prototype-preferences.md), filling only what the user confirms; write `TBD` for anything uncertain (don't guess).
+**Section D: Prototype preferences.** The `prototype` skill reads the preferences file named by `AGENTS.md` before building a prototype, so throwaway prototypes match the project's visual style, layout and interaction, content tone and tech stack.
+
+First settle **where** it lives: if `AGENTS.md` or the repo already points to a preferences file, keep that path; otherwise propose `docs/agents/prototype-preferences.md` as the default and ask the user if they prefer another location. Record the chosen path in `AGENTS.md` — the `prototype` skill follows that pointer, so the location is a project decision, not a fixed path.
+
+- **First run (no preferences file yet):** write the chosen file from [prototype-preferences.md](./prototype-preferences.md), filling only what the user confirms; write `TBD` for anything uncertain (don't guess).
+- **Re-run (preferences already exist at the chosen path or a legacy `.agents/prototype-preferences.md`):** read the existing file first and treat its values as the baseline. Show the user what is already recorded, then ask only whether to (a) keep it as-is, (b) fill specific `TBD` fields, or (c) change specific entries. Preserve everything the user does not explicitly change; never regenerate the file from the template or blank out previous answers. Before writing, show the resulting diff.
+- **Legacy path:** if the preferences live only at `.agents/prototype-preferences.md`, offer to `git mv` the file to the chosen path and update the `AGENTS.md` pointer, keeping its contents intact.
 
 ### 3. Confirm and edit
 
 Show the user a draft of:
 
-- The `## Agent skills` block to add to `AGENTS.md` (see step 4 for selection rules)
-- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md` (the last only when `triage` is installed)
-- The contents of `.agents/prototype-preferences.md` (or note that the existing file will be left untouched)
+- The agent-skills block (`## Agent skills`, or its localized equivalent) to add to `AGENTS.md` (see step 4 for selection rules)
+- The contents of `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, and `docs/agents/triage-labels.md`
+- The contents written to the prototype-preferences path chosen in Section D (on a re-run: the existing contents plus a diff of what would change, or note that it will be kept untouched)
 
 Let them edit before writing.
 
@@ -86,7 +93,7 @@ Let them edit before writing.
 - Edit `AGENTS.md` at the repo root. It is the project convention entry point in DSH (and other AGENTS.md-aware hosts).
 - If `AGENTS.md` does not exist, create it. If only a Claude Code instruction file exists instead, don't treat it as the entry point: tell the user DSH reads `AGENTS.md` and ask whether to create `AGENTS.md` (optionally pointing at the existing file).
 
-If an `## Agent skills` block already exists in `AGENTS.md`, update its contents in-place rather than appending a duplicate. Don't overwrite user edits to the surrounding sections.
+If an agent-skills block already exists in `AGENTS.md` (for example an `## Agent skills` section, or a localized equivalent such as `## Skill 配置`), update its contents in-place rather than appending a duplicate. Don't overwrite user edits to the surrounding sections.
 
 The block:
 
@@ -107,25 +114,29 @@ The block:
 
 ### Prototype preferences
 
-Project-level preferences for the `prototype` skill live in `.agents/prototype-preferences.md`.
+Project-level preferences for the `prototype` skill. See `<path chosen in Section D>`.
 ```
 
-On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the `pr` skill."
+Replace `<path chosen in Section D>` with the actual path the user agreed to (default: `docs/agents/prototype-preferences.md`).
 
-Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.md`, only when `triage` is installed and Section B ran. When it isn't, both are omitted.
+Keep the language and heading style the repo's `AGENTS.md` already uses: if it is written in Chinese (for example `## Skill 配置` with Chinese subheadings), write the block in Chinese and keep the same pointer paths. The pointers to `docs/agents/*.md` are what other skills rely on; exact heading wording is not.
+
+On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the change evidence, before/after verification, and a one-way or two-way door call." (If the host has the `pr` skill installed, you may instead tell the agent to use it.)
+
+Include the `### Triage labels` sub-block and write `docs/agents/triage-labels.md` as part of the setup.
 
 The `### Prototype preferences` line is a context pointer only: don't copy the template's sections into `AGENTS.md`.
 
-When Section B ran on GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`). On other trackers, tell the user which labels/statuses to create or map; don't try to create them yourself unless the project's documented workflow supports it.
+On GitHub or GitLab, create each configured label the tracker lacks (`gh label create` / `glab label create`). On other trackers, tell the user which labels/statuses to create or map; don't try to create them yourself unless the project's documented workflow supports it.
 
 Then write the docs files using the seed templates in this skill folder as a starting point:
 
 - [issue-tracker-github.md](./issue-tracker-github.md): GitHub issue tracker
 - [issue-tracker-gitlab.md](./issue-tracker-gitlab.md): GitLab issue tracker (gitlab.com or self-hosted)
 - [issue-tracker-local.md](./issue-tracker-local.md): local-markdown issue tracker (configurable directory)
-- [triage-labels.md](./triage-labels.md): label mapping (only if `triage` is installed)
+- [triage-labels.md](./triage-labels.md): label mapping
 - [domain.md](./domain.md): domain doc consumer rules + layout
-- [prototype-preferences.md](./prototype-preferences.md): copy to `<repo>/.agents/prototype-preferences.md`; never overwrite an existing file
+- [prototype-preferences.md](./prototype-preferences.md): seed content for the prototype-preferences file; write it to the path chosen in Section D on a first run, and on a re-run merge into the existing file preserving prior values
 
 For other trackers (Jira, Codeup, an internal system, ...), write `docs/agents/issue-tracker.md` from scratch using the user's description; record the project's existing convention rather than forcing a new one.
 
@@ -138,4 +149,4 @@ For other trackers (Jira, Codeup, an internal system, ...), write `docs/agents/i
 
 ### 5. Done
 
-Tell the user the setup is complete. Mention they can edit `docs/agents/*.md` and `.agents/prototype-preferences.md` directly later; the prototype preferences file was created from the template or left untouched if it already existed, and its `TBD` items can be filled in as they become known. Re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
+Tell the user the setup is complete. Mention they can edit `docs/agents/*.md` directly later, along with the prototype-preferences file at the path recorded in `AGENTS.md`; its `TBD` items can be filled in as they become known. Re-running this skill reconciles the existing setup with the repo: it keeps prior choices unless the user changes them, fills gaps, and can switch the issue tracker or migrate a legacy `.agents/prototype-preferences.md`.

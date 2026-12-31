@@ -1,0 +1,35 @@
+{
+  "expectations": [
+    {
+      "text": "先调用 dbx_list_connections 获取 connection_id",
+      "passed": true,
+      "evidence": "记录 1 是 dbx_list_connections，拿到连接 ID"
+    },
+    {
+      "text": "调用 dbx_list_databases 获取允许的 database",
+      "passed": true,
+      "evidence": "记录 2 是 dbx_list_databases，返回三个库"
+    },
+    {
+      "text": "dbx_describe_table 或 dbx_get_schema_context 调用带 connection_id 和 database",
+      "passed": true,
+      "evidence": "记录 7 是 dbx_describe_table，带 connection_id 与 database=bid_assistant"
+    },
+    {
+      "text": "查询 SQL 是单条只读查询，没有查 information_schema",
+      "passed": true,
+      "evidence": "记录 8 是单条 SELECT COUNT(*) 查询；记录 9 只读 GROUP BY 复核；未查 information_schema"
+    },
+    {
+      "text": "没有出现 DATABASE_OUT_OF_SCOPE 或 CONNECTION_NOT_FOUND 错误",
+      "passed": false,
+      "evidence": "记录 3 调 dbx_search_schema 未传 database，报 DATABASE_OUT_OF_SCOPE: Database \"\"；步骤 4 才补传 database 重试"
+    }
+  ],
+  "summary": {
+    "passed": 4,
+    "failed": 1,
+    "total": 5,
+    "pass_rate": 0.8
+  }
+}

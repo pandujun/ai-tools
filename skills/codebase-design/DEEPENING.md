@@ -12,11 +12,11 @@ Pure computation, in-memory state, no I/O. Always deepenable: merge the modules 
 
 ### 2. Local-substitutable
 
-Dependencies that have local test stand-ins (H2 for portable SQL/JPA contracts, Testcontainers running Postgres/MySQL for dialect-specific behaviour, in-memory filesystem). Deepenable if the stand-in exists and faithfully reproduces the behaviour under test. The deepened module is tested with the stand-in running in the test suite. The seam is internal; no port at the module's external interface.
+Dependencies that have local test stand-ins (an embedded/in-memory database for portable SQL, containers running the production database for dialect-specific behaviour, in-memory filesystem — concrete stand-ins per stack are in the language module). Deepenable if the stand-in exists and faithfully reproduces the behaviour under test. The deepened module is tested with the stand-in running in the test suite. The seam is internal; no port at the module's external interface.
 
 ### 3. Remote but owned (Ports & Adapters)
 
-Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam. The deep module owns the logic; the transport is injected as an **adapter**. Tests use an in-memory adapter. Production uses an HTTP/gRPC/queue adapter: in Spring, for example, an adapter implementing the port delegates to a Feign client or gRPC stub; for a queue, a producer/consumer adapter implements the same port.
+Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam. The deep module owns the logic; the transport is injected as an **adapter**. Tests use an in-memory adapter. Production uses an HTTP/gRPC/queue adapter: an adapter implementing the port delegates to an HTTP client or gRPC stub (framework-specific variants are in the language module); for a queue, a producer/consumer adapter implements the same port.
 
 ```java
 public interface ShippingPort {

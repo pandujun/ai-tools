@@ -2,7 +2,7 @@
 name: diagnosing-bugs
 description: Diagnosis loop for hard bugs and performance regressions. Use when the user says "diagnose"/"debug this", or reports something broken/throwing/failing/slow. Covers Java/Spring Boot services (Maven/Gradle, JUnit, Testcontainers, Actuator) and Python services (pytest, Django/FastAPI, py-spy, pdb/debugpy) alongside web apps.
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Diagnosing Bugs
@@ -26,7 +26,7 @@ Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give
 ### Ways to construct one, in roughly this order
 
 1. **Failing test** at whatever seam reaches the bug: unit, integration, e2e. Run one test, not the whole build — the language module lists the single-test command and IDE MCP path for the stack.
-2. **Curl / HTTP script** against a running dev server (start it with an existing run configuration first when available). When the service exposes health/metrics endpoints (Spring Boot Actuator, a `/healthz` route, etc.), they are a ready-made target.
+2. **Curl / HTTP script** against a running dev server (start it with an existing run configuration first when available). When the service exposes health/metrics endpoints (a `/healthz` route, or the stack's own actuator/metrics endpoint — see the language module), they are a ready-made target.
 3. **CLI invocation** with a fixture input, diffing stdout against a known-good snapshot.
 4. **Headless browser script** (Playwright / Puppeteer) that drives the UI and asserts on DOM/console/network.
 5. **Replay a captured trace.** Save a real network request / payload / event log to disk; replay it through the code path in isolation.
@@ -55,7 +55,7 @@ Treat the loop as a product. Once you have _a_ loop, **tighten** it:
 
 - Can I make it faster? (Cache setup, skip unrelated init, narrow the test scope to one test class, one method, or one module — commands are in the language module.)
 - Can I make the signal sharper? (Assert on the specific symptom, not "didn't crash".)
-- Can I make it more deterministic? (Pin time, seed RNG, isolate filesystem, freeze network, reuse Testcontainers.)
+- Can I make it more deterministic? (Pin time, seed RNG, isolate filesystem, freeze network, reuse disposable test containers/services listed in the language module.)
 
 A 30-second flaky loop is barely better than no loop; a 2-second deterministic one is tight, a debugging superpower.
 
@@ -65,7 +65,7 @@ The goal is not a clean repro but a **higher reproduction rate**. Loop the trigg
 
 ### When you genuinely cannot build a loop
 
-Stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it (a staging instance, Docker for Testcontainers, a debugger attach), (b) a redacted captured artifact (HAR file, log dump, core dump, JFR recording, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
+Stop and say so explicitly. List what you tried. Ask the user for: (a) access to whatever environment reproduces it (a staging instance, container runtime for disposable test services, a debugger attach), (b) a redacted captured artifact (log dump, core dump, profiler recording, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do **not** proceed to hypothesise without a loop.
 
 ### Completion criterion: a tight loop that goes red
 
@@ -117,14 +117,14 @@ Each probe must map to a specific prediction from Phase 3. **Change one variable
 Tool preference:
 
 1. **Debugger / REPL inspection** if the env supports it. One breakpoint beats ten logs. Language-specific debuggers (IDE/`ij-debugger` for Java, `pdb`/`debugpy` for Python) are in the language module.
-2. **Targeted logs** at the boundaries that distinguish hypotheses. Where the platform lets you raise one logger at runtime (Spring Boot Actuator loggers, Django logging config reload), do that instead of a restart — restore the previous level when done.
+2. **Targeted logs** at the boundaries that distinguish hypotheses. Where the platform lets you raise one logger at runtime (runtime logger-level changes, see the language module), do that instead of a restart — restore the previous level when done.
 3. Never "log everything and grep".
 
 **Tag every debug log** with a unique prefix, e.g. `[DEBUG-a4f2]`. Cleanup at the end becomes a single grep. Untagged logs survive; tagged logs die.
 
 **Perf branch.** For performance regressions, logs are usually wrong. Instead: establish a baseline measurement (timing harness, profiler, query plan), then bisect. Measure first, fix second. Pick the layer that matches the symptom:
 
-- **Language profilers**: JVM (JFR, async-profiler, Arthas, Micrometer/Actuator) and Python (py-spy, cProfile/pyinstrument, tracemalloc) recipes are in the language module. Compare percentiles before and after.
+- **Language profilers**: profiler and metrics recipes for each stack are in the language module. Compare percentiles before and after.
 - **Database EXPLAIN**: if DBX MCP is available, use `dbx-mcp`'s `dbx_explain_query` first (it does not run the statement); only fall back to `EXPLAIN` / `EXPLAIN ANALYZE` in a SQL client when DBX tools are absent. Check estimated vs actual rows, index usage, and `Extra` (filesort, temporary). MySQL: `EXPLAIN FORMAT=JSON`; PostgreSQL: `EXPLAIN (ANALYZE, BUFFERS)`.
 - For client-side regressions, the browser DevTools Performance panel remains an option; choose the layer that matches where the time goes.
 

@@ -2,7 +2,7 @@
 name: tdd
 description: Test-driven development with a red → green loop; refactoring is handled separately in review. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
 metadata:
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # Test-Driven Development

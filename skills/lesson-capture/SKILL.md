@@ -2,7 +2,7 @@
 name: lesson-capture
 description: 任务收尾复盘、维护错题本，防止同类错误重复出现。出现返工、事故、PR 被退回、门禁失败、发版重试，或用户说「复盘」「收尾自查」「记一下错题本」「每日复盘」「又犯上次的错了」「这个坑再踩一遍」时使用；即使用户没明说复盘，只要出现返工或同类错误复现，也先加载再动手。维护项目根 MISTAKES.md（seen 按天计），把 seen ≥3 的问题经人拍板固化为 AGENTS.md 规则、跨项目 skill 或全局约定文件。纯问答、闲聊、不改代码的任务不触发。
 metadata:
-  version: 3.1.1
+  version: 3.1.2
 ---
 
 # 教训沉淀
@@ -73,7 +73,7 @@ metadata:
 2. **定位项目根**，按顺序取，取到即停，并把路径写进收尾汇报：
    1. 用户显式给了落盘路径 → 用该路径。
    2. `git rev-parse --show-toplevel` 有输出 → 用该输出。
-   3. 无 git 时，从当前文件向上找最近一个含 `AGENTS.md` / `pom.xml` / `build.gradle` / `package.json` 的目录。
+   3. 无 git 时，从当前文件向上找最近一个含 `AGENTS.md` / `pom.xml` / `build.gradle` / `package.json` / `pyproject.toml` 的目录。
    4. 都取不到 → **停下来问用户**，不要用 cwd 兜底。
 
    判定自查：`git rev-parse --show-toplevel` 的输出必须与准备写入的目录一致。

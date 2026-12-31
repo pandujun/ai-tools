@@ -14,4 +14,4 @@ Use the environment the project declares — never create a fresh virtualenv or 
 
 ## IDE MCP
 
-If the session exposes IDE MCP tools (`build_project`, `get_run_configurations` → `execute_run_configuration`) and they work for this Python project, using an existing run configuration is fine and often faster. Otherwise run the project commands above and say you used the CLI path.
+The project commands above are the default. If the session exposes IDE MCP tools (`build_project`, `get_run_configurations` → `execute_run_configuration`) and they work for this Python project, using an existing run configuration is optional and fine; otherwise run the commands above and say you used the CLI path.

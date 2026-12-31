@@ -26,7 +26,7 @@ mypy src            # or pyright
 pytest -q           # focused: pytest tests/test_x.py::test_y -q
 ```
 
-IDE MCP tools (`build_project`, `get_file_problems`, `lint_files`) may work for a Python project in IDEA/PyCharm: prefer them when the session exposes them and they work; otherwise run the commands above and say you used the CLI path.
+The commands above are the default. IDE MCP tools (`build_project`, `get_file_problems`, `lint_files`) may work for a Python project in IDEA/PyCharm: you may use them when the session exposes them and they work; otherwise run the commands above and say you used the CLI path.
 
 ## Smell examples (Python)
 

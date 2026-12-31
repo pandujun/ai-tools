@@ -3,7 +3,7 @@ name: implement
 description: "Implement a piece of work based on a spec or set of tickets."
 disable-model-invocation: true
 metadata:
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 Implement the work described by the user in the spec or tickets.
@@ -23,7 +23,7 @@ Read only the module for the project's language — don't read both:
 | Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
 | Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
 
-Verification keeps one rule in every language: **use the session's IDE MCP tools first when they cover the task; fall back to project commands when MCP is unavailable, fails, or the task needs a CLI-only capability — and say why you fell back.** Each module lists that stack's tools, compile/test commands, and full-verification path.
+Follow the verification path and tool priority in the language module (Java: IDE MCP first with commands as fallback; Python: the project's declared environment and commands, with IDE MCP optional when the session exposes it and it works). Say why whenever you fall back to the CLI path. Each module lists that stack's tools, compile/test commands, and full-verification path.
 
 Once done, leave the changes in the working tree and report the modified files and verification results. Wait for the user's review and explicit authorization before committing or pushing.
 

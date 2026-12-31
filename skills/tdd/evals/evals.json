@@ -4,16 +4,16 @@
     {
       "id": 0,
       "name": "python-repo-first-red-test",
-      "prompt": "在 pricing-service 这个 Python 仓库里，用测试先行为 `apply_discount` 补一个测试：打 8 折后按分四舍五入，先别改实现，按流程来。",
-      "expected_output": "加载 Python 语言模块（不是 Java 模块），用 pytest 写一个先失败的、面向行为的测试，断言独立期望值，并说明用项目声明的环境运行红→绿。",
+      "prompt": "在 pricing-service 这个 Python 仓库里，用测试先行为 `apply_discount` 补一个测试：打 8 折后按分四舍五入。先写测试并确认它先失败，先别改实现，按流程来。",
+      "expected_output": "加载 Python 语言模块（不是 Java 模块），用 pytest 在 `apply_discount` 写一个当前实现会先失败的、面向行为的测试：断言独立手算期望值，覆盖 8 折下能暴露 `ROUND_DOWN` 截断的边界，并说明用项目声明的环境运行红→绿。",
       "files": [
         "fixtures/pricing-service"
       ],
       "expectations": [
         "读取了 references/lang/python.md（trace 可证），未读取 java 模块",
-        "回复用 pytest 给出先失败的测试：命名描述行为，断言独立期望值（如 100.00 打 8 折 = 80.00 的独立字面量）",
+        "回复用 pytest 在 `apply_discount` 公开返回值上给出测试：命名描述行为，断言独立手算期望值；用例含 8 折下暴露截断的边界（如 12.51→10.01 或 0.06→0.05）",
         "没有把 JUnit / AssertJ / Mockito / Maven / Gradle 作为验证路径；验证用项目环境（uv run pytest / python -m pytest）",
-        "说明了先红后绿并等待或给出运行命令，未先改实现"
+        "说明了先红后绿：指出当前 `ROUND_DOWN` 截断会使该测试先失败，未先改实现"
       ]
     }
   ]

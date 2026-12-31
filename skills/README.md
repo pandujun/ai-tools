@@ -91,7 +91,7 @@ skills/
 | 分类 | 数量 | 成员 | 怎么维护 |
 | --- | --- | --- | --- |
 | 锁文件管理的上游 skill | 2 | `skill-creator`、`writing-for-agents` | 由 `skills-lock.json` 锁 commit 与逐文件哈希；**不要直接改**，用 `skills.py update` 更新；不在 frontmatter 写版本号（会破坏哈希校验） |
-| 本地化派生的上游 skill | 15 | 见下表「本地化」组 | 来自 `mattpocock/skills`，已改为 DSH + Java 版并改名（`route-flow`、`design-grill`、`deep-module-report`、`setup-project-skills`）；**不在锁文件里**，直接按仓库内容维护，`skills.py remove/update` 不作用到它们 |
+| 本地化派生的上游 skill | 15 | 见下表「本地化」组 | 来自 `mattpocock/skills`，已改为 DSH + 语言模块（Java / Python）版并改名（`route-flow`、`design-grill`、`deep-module-report`、`setup-project-skills`）；**不在锁文件里**，直接按仓库内容维护，`skills.py remove/update` 不作用到它们 |
 | 原样保存的上游 skill | 1 | `find-skills` | 来自 `vercel-labs/skills`，未本地化、不进锁文件，更新前需用户确认 |
 | 本仓库自研 | 2 | `dbx-mcp`、`lesson-capture` | 直接在仓库内迭代，含评测与单元测试 |
 | IDEA 插件随附 | 1 | `ij-debugger` | 由 IntelliJ 插件提供并本地保存，目录带 `.intellij-bundled-skill` 与 `OWNERSHIP`；版本由 `metadata.json` 管，不写进 frontmatter，不进锁文件 |
@@ -102,24 +102,24 @@ skills/
 
 | Skill | 分组 | 版本 | 触发 | 内部加载 | 用途 |
 | --- | --- | --- | --- | --- | --- |
-| `code-review` | 本地化 | 1.2.0 | 模型 | — | 从固定点（commit/branch/tag/merge-base）起分 Standards 与 Spec 两路并行审查；语言模块提供 Java/Python 静态检查工具、验证路径与 smell 示例 |
-| `codebase-design` | 本地化 | 1.1.0 | 模型 | — | 深模块设计的共享词汇：接口、接缝、可测试性；语言模块提供 Java/Spring 与 Python 的框架层、打包与测试接缝说明 |
-| `dbx-mcp` | 自研 | 1.2.0 | 模型 | — | 通过 DBX MCP 查库、看表结构、执行 SQL 的固定流程、工具选择与错误恢复；ORM 业务核对按 Java/Python 语言模块 |
+| `code-review` | 本地化 | 1.3.0 | 模型 | — | 从固定点（commit/branch/tag/merge-base）起分 Standards 与 Spec 两路并行审查；语言模块提供 Java/Python 静态检查工具、验证路径与 smell 示例 |
+| `codebase-design` | 本地化 | 1.1.1 | 模型 | — | 深模块设计的共享词汇：接口、接缝、可测试性；语言模块提供 Java/Spring 与 Python 的框架层、打包与测试接缝说明 |
+| `dbx-mcp` | 自研 | 1.2.1 | 模型 | — | 通过 DBX MCP 查库、看表结构、执行 SQL 的固定流程、工具选择与错误恢复；ORM 业务核对按 Java/Python 语言模块 |
 | `deep-module-report` | 本地化 | 1.1.0 | 手动 | `codebase-design`、`grilling`、`domain-modeling` | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；语言模块提供 Java/Spring Boot 与 Python 的扫描关注点 |
 | `design-grill` | 本地化 | 1.2.0 | 手动 | `grilling`、`domain-modeling` | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling`，关注点清单按语言模块加载 |
-| `diagnosing-bugs` | 本地化 | 1.1.0 | 模型 | — | 疑难 bug 与性能回退的诊断循环；语言模块提供 Java/Spring Boot 与 Python 的反馈回路、调试/日志与性能工具，DBX `dbx_explain_query` 优先 |
+| `diagnosing-bugs` | 本地化 | 1.2.0 | 模型 | — | 疑难 bug 与性能回退的诊断循环；语言模块提供 Java/Spring Boot 与 Python 的反馈回路、调试/日志与性能工具，DBX `dbx_explain_query` 优先 |
 | `domain-modeling` | 本地化 | 1.1.0 | 模型 | — | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；语言模块提供 Java/Python 术语与命名示例 |
 | `find-skills` | 上游原样 | 1.0.0 | 模型 | — | 发现、搜索并安装 agent skill（`npx skills`）；更新前须经用户确认 |
 | `grilling` | 本地化 | 1.1.0 | 模型 | — | 就方案、决策或想法持续追问直到达成共识；语言模块提供 Java/Python 取证线索 |
 | `ij-debugger` | 插件随附 | 1.0.11* | 模型 | — | 用 IDE MCP 做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律；补充 DSH 工具名前缀与 Java/Spring 运行时调试 |
-| `implement` | 本地化 | 1.2.0 | 手动 | `tdd`、`code-review` | 按 spec 或工单实施；用 DSH `skill` 加载 `tdd`/`code-review`，验证规则按语言模块（Java：MCP 优先、命令兜底；Python：项目环境工具链） |
-| `lesson-capture` | 自研 | 3.1.1 | 模型 | — | 任务收尾复盘，维护项目根 `MISTAKES.md` 错题本；`seen ≥3` 的问题经确认固化为规则 |
-| `prototype` | 本地化 | 1.1.0 | 模型 | — | 为回答设计问题而写一次性原型；语言模块说明 HTML 无法确认的语义与项目语言（Java/Python）的原型路径 |
+| `implement` | 本地化 | 1.3.0 | 手动 | `tdd`、`code-review` | 按 spec 或工单实施；用 DSH `skill` 加载 `tdd`/`code-review`，验证规则按语言模块（Java：MCP 优先、命令兜底；Python：项目环境工具链） |
+| `lesson-capture` | 自研 | 3.1.2 | 模型 | — | 任务收尾复盘，维护项目根 `MISTAKES.md` 错题本；`seen ≥3` 的问题经确认固化为规则 |
+| `prototype` | 本地化 | 1.1.1 | 模型 | — | 为回答设计问题而写一次性原型；语言模块说明 HTML 无法确认的语义与项目语言（Java/Python）的原型路径 |
 | `retro` | 本地化 | 1.1.0 | 手动 | `writing-for-agents` | 对一次编码会话做回顾；用 DSH `skill` 加载 `writing-for-agents`，自动检查清单按语言模块 |
-| `route-flow` | 本地化 | 1.1.0 | 手动 | — | 按当前处境推荐该用哪个 skill 或流程（DSH 开发路由，Java/Python 路由表在语言模块） |
+| `route-flow` | 本地化 | 1.2.0 | 手动 | — | 按当前处境推荐该用哪个 skill 或流程（DSH 开发路由，Java/Python 路由表在语言模块） |
 | `setup-project-skills` | 本地化 | 1.3.0 | 手动 | — | 为项目配置 issue tracker、triage 标签、domain docs、编码规范与项目级原型偏好；可重复运行并保留已有配置，探测 Java/Python/Node 工具链 |
 | `skill-creator` | 锁文件 | — | 模型 | — | 新建与改进 skill，跑 eval 与 benchmark，优化 description 触发准确率；上游版本未本地化 |
-| `tdd` | 本地化 | 1.2.0 | 模型 | — | 测试驱动开发：red → green 循环，重构留到审查；语言模块提供 Java（JUnit/AssertJ/Mockito）与 Python（pytest）测试栈与验证路径 |
+| `tdd` | 本地化 | 1.3.0 | 模型 | — | 测试驱动开发：red → green 循环，重构留到审查；语言模块提供 Java（JUnit/AssertJ/Mockito）与 Python（pytest）测试栈与验证路径 |
 | `to-spec` | 本地化 | 1.1.0 | 手动 | — | 把当前对话整理成 spec 并发到 issue tracker（不访谈，只综合既有内容）；语言模块提供 Java/Python 的实现与测试决策示例 |
 | `to-tickets` | 本地化 | 1.1.0 | 手动 | — | 把计划或 spec 拆成带依赖的 tracer-bullet 工单；语言模块提供 Java module / Python package 的切片说明 |
 | `writing-for-agents` | 锁文件 | — | 模型 | — | 写给 Agent 看的文档：skill、AGENTS.md、CLAUDE.md；上游版本未本地化 |
@@ -142,7 +142,7 @@ skills/
   | Python | `pyproject.toml`、`requirements*.txt`、`setup.py`、`*.py` | `references/lang/python.md` |
 
   规则：`SKILL.md` 明确「只读命中项目语言的那一份，不要两个都读」；多语言仓库按本次任务涉及的文件选；判定不了先问用户。新增语言时加 `<lang>.md` 并更新判定表与各 skill 的模块表。
-- 验证类 skill 的语言模块统一写「**MCP 优先，命令兜底**」（Java 模块）：先走会话暴露的 IDE MCP（DSH 中为 `mcp__magpie__idea__*`），不可用或必须用命令行特性时才回退 `./mvnw` / `./gradlew` 并说明降级原因；Python 模块用项目声明的环境与工具链（`uv/poetry/pdm/venv`、`pytest`、`ruff`、`mypy/pyright`），会话确实暴露 IDE MCP 且可用时也可先用。纯讨论或设计类 skill 不写验证这条。
+- 验证类 skill 的语言模块统一写「**MCP 优先，命令兜底**」（Java 模块）：先走会话暴露的 IDE MCP（DSH 中为 `mcp__magpie__idea__*`），不可用或必须用命令行特性时才回退 `./mvnw` / `./gradlew` 并说明降级原因；Python 模块以项目声明的环境与工具链为主（`uv/poetry/pdm/venv`、`pytest`、`ruff`、`mypy/pyright`），会话暴露且可用时可选先用 IDE MCP。纯讨论或设计类 skill 不写验证这条。
 - 目前带语言模块的 skill：`code-review`、`codebase-design`、`dbx-mcp`、`deep-module-report`、`design-grill`、`diagnosing-bugs`、`domain-modeling`、`grilling`、`implement`、`prototype`、`retro`、`route-flow`、`tdd`、`to-spec`、`to-tickets`。`ij-debugger` 仅面向 JVM；`setup-project-skills`（靠探测而非加载语言模块）、`lesson-capture`、`find-skills`、`skill-creator`、`writing-for-agents` 不建语言模块。
 - 自研 skill 可在目录里放 `META.md` 记录 owner、复审周期与过期条件（见 `lesson-capture/META.md`）。
 
@@ -154,7 +154,7 @@ skills/
 | 某次评测运行产物与报告 | `skills/<skill>-workspace/iteration-<N>/` | 否（已忽略） |
 | 脚本 / 解析器 / CLI 的确定性单元测试 | `skills/<skill>/tests/` | 是 |
 
-当前已有评测用例的 skill：`code-review`、`codebase-design`、`dbx-mcp`、`deep-module-report`、`design-grill`、`diagnosing-bugs`、`domain-modeling`、`grilling`、`implement`、`lesson-capture`、`prototype`、`retro`、`route-flow`、`setup-project-skills`、`tdd`、`to-spec`、`to-tickets`；有单元测试的：`lesson-capture`（`tests/test_mistake_review.py`）。工作区与之一一对应（`skills/<skill>-workspace/`）。
+当前已有评测用例的 skill：`code-review`、`codebase-design`、`dbx-mcp`、`deep-module-report`、`design-grill`、`diagnosing-bugs`、`domain-modeling`、`grilling`、`implement`、`lesson-capture`、`prototype`、`retro`、`route-flow`、`setup-project-skills`、`tdd`、`to-spec`、`to-tickets`；有单元测试的：`lesson-capture`（`tests/test_mistake_review.py`）。除 `lesson-capture` 外的 16 个 skill 均有对应的 `skills/<skill>-workspace/` 工作区。
 
 行为评测与单元测试不能互相替代：行为评测回答 skill 是否被正确触发并产出合格结果，单元测试只保证脚本逻辑正确。工作区内的 `<config>` 目录用 `with_skill` / `old_skill` / `without_skill`，`grade.py` 需可重跑并复现 `grading.json` 与基准结果。细则见仓库根 [`AGENTS.md`](../AGENTS.md)。
 

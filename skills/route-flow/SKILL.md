@@ -3,7 +3,7 @@ name: route-flow
 description: Route Flow — choose which skill or flow fits your situation in DSH development (Java/Spring and Python repos). A router over the skills installed from this repo; items marked 「若仓库有对应 skill」 are not installed here and list their fallback.
 disable-model-invocation: true
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Route Flow
@@ -20,7 +20,7 @@ This router is written for DSH development in Java/Spring Boot and Python repos,
 
 - **Loading skills**: in DSH, load other skills with the `skill` tool by name (for example `skill` with `tdd`); don't use slash-command invocation. If the host has no `skill` tool, tell the user which skill to load, or point them at its `SKILL.md` (DSH installs skills under `~/.dsh/skills/<name>/SKILL.md`).
 - **Context operations**: DSH 下用新建会话 / 压缩 / 交接摘要；无则向用户说明，如宿主支持则用宿主命令。There are no clear, compact, or handoff slash commands to assume.
-- **验证（构建 / 测试 / 运行 / 调试）**: 统一 **MCP 优先，命令兜底**。会话暴露 IDE MCP 时先用（编译 `build_project`、单文件检查 `get_file_problems` / `lint_files`、跑测试或启动服务 `get_run_configurations` → `execute_run_configuration`、运行时调试 `ij-debugger` 的 `xdebug_*`）；MCP 未暴露、调用失败或需要命令行专属能力时回退到项目命令并说明降级原因。各语言的具体工具与命令见语言模块。
+- **验证（构建 / 测试 / 运行 / 调试）**: 按语言模块给出的验证路径与工具优先级执行；MCP 未暴露、调用失败或任务需要命令行专属能力时回退到项目命令，并说明降级原因。各语言的具体工具、命令与优先级见语言模块（Java 为 MCP 优先，Python 以项目声明环境为主）。
 - **Missing skills**: 若仓库有对应 skill 则加载，否则向用户说明缺失并建议替代。Check the repo's `skills/` directory and the host's available skills before saying a skill is missing.
 
 ## Language modules

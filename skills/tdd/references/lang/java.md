@@ -2,21 +2,11 @@
 
 Read this when the project is Java (see the Language modules table in SKILL.md). It follows the same red → green rules; only the stack details change. Examples use JUnit 5, AssertJ, and Mockito; domain names and SQL schemas are illustrative. Choose versions and dependencies from the project under test.
 
-Use the project's existing versions and dependencies as the source of truth. A common stack is JUnit 5 with AssertJ assertions and Mockito at external boundaries. Spring Boot Test provides `@WebMvcTest` for web slices, `@SpringBootTest` for cross-layer integration, and `@MybatisTest`/a MyBatis test slice when the corresponding starter and version provide one. Use Testcontainers or a real database for Mapper/XML SQL and persistence contracts, not H2 as a MySQL substitute.
-
-## Verification path: MCP first, commands as fallback
-
-When running the red/green loop in a Java project, prefer IDE MCP over shell commands. In DSH the tools are exposed as `mcp__magpie__idea__*` (or routed through `mcp__magpie__idea__execute_tool`):
-
-- Compile with `build_project` (`--rebuild true` for a full build, `--filesToRebuild` for changed files); check single files with `get_file_problems` / `lint_files`.
-- Run a test or an app through `get_run_configurations` → `execute_run_configuration --configurationName <name>`; when the test's `filePath` + `line` is known, call `execute_run_configuration` with those directly. Start services with an existing run configuration instead of `bootRun` / `spring-boot:run`.
-- Debug runtime state through `ij-debugger` (`xdebug_*`, logpoint first).
-
-Fall back to `./mvnw` / `mvn` or `./gradlew` only when MCP tools are not exposed, the call fails, or the task needs a CLI-only capability (CI build, clean, specific profile/flags). Say which path was used and why it fell back.
+Use the project's existing versions and dependencies as the source of truth; the stack notes below cover JUnit 5 with AssertJ and Mockito at external boundaries, Spring Boot test slices, and Testcontainers/real databases.
 
 ## Good and Bad Tests
 
-## Good Tests
+### Good Tests
 
 **Integration-style**: Test through real interfaces, not mocks of internal parts.
 
@@ -41,7 +31,7 @@ Characteristics:
 - Describes WHAT, not HOW
 - One logical assertion per test
 
-## Bad Tests
+### Bad Tests
 
 **Implementation-detail tests**: Coupled to internal structure.
 
@@ -134,7 +124,7 @@ assertThat(calculateTotal(items)).isEqualByComparingTo("15.00");
 
 ### 验证路径：MCP 优先，命令兜底
 
-在 DSH 中运行测试或构建时，优先用 IDE MCP（`mcp__magpie__idea__*`，或经 `mcp__magpie__idea__execute_tool` 路由）：编译用 `build_project`，单文件检查用 `get_file_problems` / `lint_files`，跑测试/服务用 `get_run_configurations` 找到现有 Run Configuration 后调 `execute_run_configuration --configurationName <name>`（已知测试 `filePath` + `line` 时直接传，不必先查配置），调试用 `ij-debugger` 的 `xdebug_*`。
+在 DSH 中运行测试或构建时，优先用 IDE MCP（`mcp__magpie__idea__*`，或经 `mcp__magpie__idea__execute_tool` 路由）：编译用 `build_project`（全量重建传 `--rebuild true`，只编改动文件传 `--filesToRebuild`），单文件检查用 `get_file_problems` / `lint_files`，跑测试/服务用 `get_run_configurations` 找到现有 Run Configuration 后调 `execute_run_configuration --configurationName <name>`（已知测试 `filePath` + `line` 时直接传，不必先查配置），调试用 `ij-debugger` 的 `xdebug_*`（logpoint 优先）。
 
 只有 MCP 工具未暴露、调用失败或任务需要命令行专属能力时，才用下面的命令兜底，并在回复里说明降级原因。命令按项目选择 Maven 或 Gradle、wrapper 和实际模块：
 

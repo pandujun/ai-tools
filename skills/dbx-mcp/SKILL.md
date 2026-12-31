@@ -2,7 +2,7 @@
 name: dbx-mcp
 description: 通过 DBX MCP 查询数据库、查看表结构、执行 SQL 或做任何数据库操作时使用。只要用户提到 DBX、数据库连接、查数据、看表、表结构、字段、SQL、执行计划、事务、Redis、MongoDB，或当前会话暴露了 dbx_* 工具，就先加载本 skill；它给出连接/库解析、工具选择、错误恢复和写入确认的固定流程，避免每次新对话靠试错。
 metadata:
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 # DBX MCP 操作规范
@@ -104,7 +104,7 @@ DBX 的 SQL 作用域检查可能把 `information_schema` 当成「另一个库�
 | 语言 | 判定信号 | 模块 |
 | --- | --- | --- |
 | Java | `pom.xml`、`build.gradle(.kts)`、`*.java`；MyBatis-Plus / JPA | [references/lang/java.md](references/lang/java.md) |
-| Python | `pyproject.toml`、`requirements*.txt`、`*.py`；Django ORM / SQLAlchemy | [references/lang/python.md](references/lang/python.md) |
+| Python | `pyproject.toml`、`requirements*.txt`、`setup.py`、`*.py`；Django ORM / SQLAlchemy | [references/lang/python.md](references/lang/python.md) |
 
 结论：裸表只作定位线索。对照实际数据源、租户、事务上下文、应用插件、脱敏 SQL / 日志和可复现的接口结果，再判断是否为业务 bug。
 

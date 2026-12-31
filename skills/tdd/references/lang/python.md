@@ -94,4 +94,4 @@ Use the project's own environment — take the runner from `pyproject.toml` / lo
 - A file or the suite: `pytest tests/test_pricing.py -q` / `pytest -q`; `pytest --lf -q` reruns the last failures first.
 - Read the failure report (`-q` summary or `-rf`) rather than only the console tail.
 
-IDE MCP tools (`build_project`, `get_run_configurations` → `execute_run_configuration`) may cover a Python project in IDEA/PyCharm: use them first when the session exposes them and they work; otherwise run the project commands above and say you used the CLI path.
+The project commands above are the default. IDE MCP tools (`build_project`, `get_run_configurations` → `execute_run_configuration`) may cover a Python project in IDEA/PyCharm: you may use them when the session exposes them and they work (an existing run configuration is often faster); otherwise run the commands above and say you used the CLI path.

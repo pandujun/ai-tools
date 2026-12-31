@@ -22,7 +22,7 @@
 约定：
 
 - 用例与运行产物分开：用例进 `skills/<skill>/evals/evals.json`（进版本库），某次跑出来的结果与临时仓库快照进 `skills/<skill>-workspace/`（不进版本库）。
-- 工作区命名固定为 `skills/<skill>-workspace/`，就放在 skill 旁边的 `skills/` 下，一个 skill 一个；当前已有 `dbx-mcp-workspace`、`setup-project-skills-workspace`。不要再建 `skills/workspace/` 这类中间聚合目录，也不要用 `/tmp` 等临时目录存放评测结果。
+- 工作区命名固定为 `skills/<skill>-workspace/`，就放在 skill 旁边的 `skills/` 下，一个 skill 一个；当前已有 16 个 skill 设有 `-workspace`（如 `dbx-mcp-workspace`、`setup-project-skills-workspace`）。不要再建 `skills/workspace/` 这类中间聚合目录，也不要用 `/tmp` 等临时目录存放评测结果。
 - 评测运行目录里的 `<config>` 用 `with_skill` / `old_skill`（改进已有 skill 时对比旧版）或 `without_skill`（新建 skill 的未加载基线）；`grade.py` 要能重跑并复现 `grading.json` 与基准结果。
 - `skills/*-workspace/` 已在 `.gitignore` 中整体忽略，评测产物不进版本库（fixture 与运行副本里常带嵌套 `.git`，提交会变成 gitlink）。需要长期保留的结论写进 `benchmark.md` 或 issue；`__pycache__`、`.pyc` 等缓存同样不提交。
 - 测试一个 skill 时按类型组合：行为评测走 `evals/evals.json` + `skills/<skill>-workspace/`，脚本逻辑用 `tests/` 里的单元测试；不要用单元测试代替 skill 行为评测。
@@ -42,4 +42,4 @@
 
 - 语言无关的流程写在 `SKILL.md`；Java / Python 等栈相关内容放 `references/lang/<lang>.md`（当前 `java.md`、`python.md`），`SKILL.md` 保留语言判定表并明确「只读命中项目语言的那一份，不要两个都读」。
 - 判定信号：Java 看 `pom.xml` / `build.gradle(.kts)` / `*.java`；Python 看 `pyproject.toml` / `requirements*.txt` / `setup.py` / `*.py`。多语言仓库按本次任务涉及的文件选，判定不了先问用户。
-- 验证类规则按语言写进语言模块：Java 模块沿用「MCP 优先，命令兜底」（`mcp__magpie__idea__*` → `./mvnw` / `./gradlew`）；Python 模块用项目声明的环境与工具链（`uv/poetry/pdm/venv`、`pytest`、`ruff`、`mypy/pyright`），会话暴露可用 IDE MCP 时也可先用。
+- 验证类规则按语言写进语言模块：Java 模块沿用「MCP 优先，命令兜底」（`mcp__magpie__idea__*` → `./mvnw` / `./gradlew`）；Python 模块以项目声明的环境与工具链为主（`uv/poetry/pdm/venv`、`pytest`、`ruff`、`mypy/pyright`），会话暴露且可用时可选先用 IDE MCP。

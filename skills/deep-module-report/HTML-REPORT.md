@@ -84,7 +84,7 @@ Each candidate is one `<article>`:
 - **Problem**: one sentence. What hurts.
 - **Solution**: one sentence. What changes.
 - **Deletion test**: one line — does deleting the module concentrate complexity, just move it, or delete cleanly?
-- **Wins**: bullets, ≤6 words each, at most 6 bullets. e.g. "Tests hit one interface", "Pricing logic stops leaking", "Delete 4 shallow wrappers".
+- **Wins**: bullets, ≤6 words each, at most 6 bullets — write only the ones that survive verification; one or two is fine, and a qualifier that changes the claim ("with mocked Redis") stays even if the bullet runs long. e.g. "Tests hit one interface", "Pricing logic stops leaking", "Delete 4 shallow wrappers". Each bullet must be visible in the After diagram and true of the code after the change: no deleting names that are external contracts (job names, enum values, routes), no "absorbs dispatch" when a base class already dispatches, and no "no Spring / no mocks" when the moved code still calls a Redis client, mapper or HTTP client.
 - **Behaviour-change callout** (if applicable): amber box when the candidate would unify drifted paths or change current behaviour — state what changes and what must be confirmed first.
 - **ADR callout** (if applicable): one line in an amber-tinted box.
 
@@ -99,7 +99,7 @@ Each candidate is one `<article>`:
 | `ports & adapters` | A real external boundary with at least two adapters (e.g. production client + test fake), so the seam is justified. |
 | `mock` | No faithful local substitute; tests must mock the dependency. Say why a stand-in isn't available. |
 
-If none of these clearly fits, omit the tag rather than defaulting every card to `in-process`. A card that touches Redis, a queue, or an HTTP client is not `in-process` unless you explain why the seam isolates that away.
+If none of these clearly fits, omit the tag rather than defaulting every card to `in-process`. A card that touches Redis, a queue, or an HTTP client is not `in-process` unless you explain why the seam isolates that away — and if the moved code still calls a Spring-wrapped client or mapper, the tag is `mock` and the Wins must not claim "no Spring" or "pure unit test".
 
 No paragraphs of explanation. If the diagram needs a paragraph to be understood, redraw the diagram.
 
@@ -160,7 +160,11 @@ Before: a tree of function calls rendered as nested boxes. After: the same tree 
 
 Read your own draft and verify:
 
-- **Numbers and copy match the code**: counts of files, cases, branches, injections, and phrases like "add one class" match what's in the diagrams and prose; no "3 copies" in the diagram vs 4 in the text.
+- **Numbers and copy match the code**: counts of files, cases, branches, injections, and phrases like "add one class" match what's in the diagrams and prose; no "3 copies" in the diagram vs 4 in the text. Every count was produced by enumerating occurrences with file:line and shape (switch case / field + constructor / handler / template method); fields and constructor assignments are included; repo-wide counts state the search pattern and name the occurrences outside the card.
+- **Second-source claims**: every load-bearing number, drift claim, risk or testability claim cites the second place that confirms it (full file, enum, call chain, protection path, `git log -S` / `git blame`); a claim backed only by the snippet where it was first noticed is marked "to verify" and kept out of Wins and the ranking.
+- **Wins survive the After diagram**: no bullet deletes an external-contract name or a handler/entry the After diagram keeps as a stub; "absorbs dispatch" is not claimed when a base class already delegates; testability bullets match the dependency tag (`mock` when mocks remain) and none claim "no Spring" / "no Feign" when the moved code still calls those clients.
+- **Side findings and drift claims are verified**: each constant was traced to its use sites (only a candidate filter, heartbeat/CAS holds safety → outdated comment, not a kill risk); each "drifted" branch was checked with `git log -S` / `git blame` (present since introduction / contract-required → not drift, no behaviour-change callout).
+- **Top recommendation matches verified Wins**: it names the candidate whose payoff is mechanically checkable and lowest risk, restates what stays after the change, and contains no claim demoted in this check.
 - **Every badge and tag is defined** in the legend or the tag table, and no card defaults to `in-process` without justification.
 - **Wins** are ≤6 bullets, each ≤6 words, and contain no side-finding claims ("fixes the timeout mismatch").
 - **Diagrams** have safe margins on all four sides, no text extends past the `viewBox`, and labels fit their boxes.
@@ -188,3 +192,5 @@ Plain English, concise, but the architectural nouns and verbs come straight from
 **Wins bullets** name the gain in glossary terms: *"locality: bugs concentrate in one module"*, *"leverage: one interface, N call sites"*, *"interface shrinks; implementation absorbs the wrappers"*. Don't write *"easier to maintain"* or *"cleaner code"*, because those terms aren't in the glossary and don't earn their place.
 
 No hedging, no throat-clearing, no "it's worth noting that…". If a sentence could be a bullet, make it a bullet. If a bullet could be cut, cut it. If a term isn't in the `codebase-design` glossary, reach for one that is before inventing a new one.
+
+"No hedging" means no filler, not no conditions: a qualifier that changes the claim ("with mocked Redis", "to verify", "once the TTL is confirmed") is evidence, not hedging — keep it in the card and never trade it away for a shorter bullet or a stronger badge. A card may carry fewer than six Wins, and `Worth exploring` is a complete answer; nothing in the template is a quota to fill.

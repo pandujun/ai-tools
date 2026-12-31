@@ -3,7 +3,7 @@ name: deep-module-report
 description: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.
 disable-model-invocation: true
 metadata:
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # Deep Module Report
@@ -51,7 +51,12 @@ Then walk the codebase with a fresh context window: if the host supports sub-age
 
 Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want. Every candidate you keep must carry its one-line deletion-test result (concentrates / just moves / deletes cleanly).
 
-**This is not a bug report.** Concrete defects you notice while scanning (a constant that contradicts an invariant, a branch that drifted from its duplicates) are **side findings**: list them in a separate section marked "to verify", point to the file and line, and suggest routing them to `diagnosing-bugs` / `code-review`. They don't go into a candidate's Wins, don't raise a candidate's strength, and a refactor isn't claimed to fix them. Likewise, when a candidate proposes collapsing duplicate branches that have **drifted** into different behaviour, flag it explicitly in the card: *behaviour may change — confirm intent and current evidence before unifying*; don't present the drift as a straight cleanup.
+**This is not a bug report.** Concrete defects you notice while scanning (a constant that contradicts an invariant, a branch that differs from its duplicates) are **side findings**: list them in a separate section marked "to verify", point to the file and line, and suggest routing them to `diagnosing-bugs` / `code-review`. They don't go into a candidate's Wins, don't raise a candidate's strength, and a refactor isn't claimed to fix them. Likewise, when a candidate proposes collapsing duplicate branches that have **drifted** into different behaviour, flag it explicitly in the card: *behaviour may change — confirm intent and current evidence before unifying*; don't present the drift as a straight cleanup.
+
+Before you call something a defect or a drift, check it against the code, not against the comment or a diff glance:
+
+- **Trace the value to its use sites.** A constant whose comment claims an invariant may only be a candidate filter. If another mechanism (owner heartbeat, CAS, re-check) holds the actual safety, there is no live risk — write it as an outdated comment, not a bug, and don't describe the consequence it supposedly causes.
+- **Check history before saying "drifted."** Run `git log -S` / `git blame` on the differing branch: if it has been there since the construct was introduced and the return contract needs it, it is original behaviour, not drift — drop the drift claim and the behaviour-change callout. Reserve "drift" for divergence a later change introduced; if history is unavailable, write "possible drift — verify" instead of asserting it.
 
 ### 2. Present candidates as an HTML report
 
@@ -71,6 +76,18 @@ For each candidate, render a card with:
 - **Behaviour-change risk** (when applicable): a callout when the candidate would unify drifted paths or otherwise change current behaviour — what changes, and what to confirm first
 
 **Strength rubric**: use the same bar for every candidate — `Strong` = a clear shallow module with a clean seam, deletion test concentrates complexity, and a concrete testability win visible in the code you read; `Worth exploring` = the friction is real but the right seam or shape isn't obvious yet, or the payoff is smaller; `Speculative` = plausible direction without strong evidence in this scan. Don't hand out `Strong` on narrative alone.
+
+**Wins are a quota-free list, not a pitch.** Write only the Wins that survive the gates below — one or two honest ones are better than six padded ones. A qualifier that changes the claim ("with mocked Redis", "once the TTL is confirmed") is part of the claim: keep it, and let the bullet run a little over six words rather than cutting it. If a card cannot show two verified Wins, demote its strength to `Worth exploring` or `Speculative` instead of rewording until it sounds `Strong`. The rubric sets the ceiling for a given card, not a badge you owe the reader.
+
+**Verify before publishing.** Go back over every card before you rank anything or write the HTML. Fix or drop every claim that fails a gate; a claim that fails must not survive into the Top recommendation.
+
+- **Count by enumerating occurrences.** For every "N copies / N cases / N lines" number, list each occurrence with file:line and its actual shape — switch case, field plus constructor parameter/assignment, handler method, template method. Count the lines the change actually removes or edits, fields and constructor assignments included, not just switch arms. When you say a lookup or rule appears N times, search the whole repo for that shape and state the full count and where the extra occurrences sit, even outside the card's files. If a value set (enum, constant list) has values with no implementation, record that as a side finding.
+- **Wins must survive the After diagram.** A Win is what the code after the change still shows:
+  - Don't claim deletion of names that are external contracts (scheduler job names, enum values, routes, RPC names) or that the After diagram keeps as stubs — say what remains ("14 handlers become 1-line stubs").
+  - Before claiming "implementation absorbs dispatch / validation", check whether a base class or template method already does it (look for overrides in subclasses). If it already does, that Win is false — drop it.
+  - Before any testability Win ("unit-testable without Spring", "no Feign", "pure unit test"), read the moved code's own collaborators: Spring-wrapped clients such as `RedisClient`, mappers, HTTP clients. If they stay inside the seam, the card's tag is `mock` and the Win says what still needs a stand-in, or is dropped. A dependency used only by a wrapper outside the moved code proves nothing either way.
+- **Rank by verified payoff.** Pick the Top recommendation after these gates: the candidate with the most mechanically checkable payoff and least contract risk (byte-identical duplicates, no external contract change) beats the one with the grandest narrative. If its Wins include anything you just demoted, fix the card or pick another. The Top recommendation says what stays after the change as well as what goes.
+- **Second-source every load-bearing claim.** For each factual claim that decides a Win, a strength badge, a side finding or the ranking (a count, a "drifted" branch, a "no Spring" claim, a risk), point to the second place in the repo that confirms it — the full file, the enum, the call chain, the protection path, `git log -S`/`git blame`. A claim whose only evidence is the snippet where you first saw it is a pattern guess, not evidence: verify it or mark it "to verify" and keep it out of Wins and the ranking.
 
 End the report with a **Top recommendation** section: which candidate you'd tackle first and why, plus which other candidates touch the same files or depend on it going first (e.g. both edit the same job class) so the order is explicit.
 

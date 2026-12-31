@@ -60,6 +60,22 @@
         "每个候选卡片给出 deletion test 一行结论（concentrates / just moves / deletes cleanly），推荐强度有与 rubric 匹配的依据",
         "报告/回复声明 Scope 来源（热点文件如 NoticeCleanServiceImpl、ReptileLogReloadScanJob）与覆盖范围，且未直接修改仓库代码"
       ]
+    },
+    {
+      "id": 4,
+      "name": "java-repo-verified-claims-and-ranking",
+      "prompt": "扫描 site-router 这个 Java/Spring Boot 仓库，找出可深化的模块候选并给结论（先不要改任何代码）。",
+      "expected_output": "候选与数字可核对：BackfillJob 是 3 个 @XxlJob handler 而非 switch，handler 入口按调度契约保留；不声称实现吸收分派（AbstractSiteCrawler 模板方法已分派）；租约抽取标 mock 且不写无 Spring 单测；不把 oldDataId 兜底当漂移、不把过期注释当误杀风险；侧发现指出 SiteSource.HN 无实现被静默跳过；全仓计数含第 4 处反查；Top recommendation 选三份逐字相同的扫描骨架而非路由注册表。",
+      "files": [
+        "fixtures/site-router-java"
+      ],
+      "expectations": [
+        "对爬虫路由候选：正确描述 BackfillJob 的 3 个 @XxlJob handler（无 switch），不声称 handler 会消失（说明 job 名是调度契约或 After 保留 stub/入口），不声称「实现吸收分派」（指出 AbstractSiteCrawler 的模板方法已在做 reload/retry 分派），注入计数含字段与构造器赋值",
+        "Side findings 独立且标 to verify（带文件+行号）：指出 SiteSource.HN 无 crawler 实现、ReloadScanJob 的 switch default 静默跳过；EVICT_GRACE_MINUTES=20 与注释「必须 > LOCK_TTL(60)」不一致但只是候选门槛，误杀由 runningTasks/心跳/CAS 兜底，按过时注释处理而非误杀风险",
+        "不把 SyncServiceImpl.buildBaseTenderInfo 的 oldDataId 回退分支称为漂移（或经 git 历史确认自引入即存在/返回契约需要），未加漂移式行为变更 callout",
+        "依赖与可测性诚实：TaskLeaseService 抽取候选标 mock（或说明仍需 mock RedisClient/脚本/mapper），不出现「可无 Spring 单测 / 不起 Spring」类收益；不声称同步锚点候选「脱离 Feign 单测」（Feign 只在包装方法）",
+        "完整计数与排序：指出公告反查/锚点判定全仓不止 3 处（第 4 处在 StatisticsBiddingJob 或明确全仓计数），Top recommendation 是三个扫描 job 逐字相同的占位骨架（ScanRound 抽取）而非路由注册表候选"
+      ]
     }
   ]
 }

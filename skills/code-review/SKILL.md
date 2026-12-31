@@ -2,7 +2,7 @@
 name: code-review
 description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 Two-axis review of the changes since a fixed point the user supplies:
@@ -34,7 +34,7 @@ Look for the originating spec, in this order:
 
 ### 3. Identify the standards sources
 
-Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
+Search the repo for every file that documents how code should be written. When `docs/agents/coding-standards.md` exists (the project coding-standards file `AGENTS.md` points to), read it and put it on the list first. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list too.
 
 Also check for Java static analysis and quality tooling configured in the project (Maven/Gradle plugins, config files), and note what is enforced. Common tools:
 

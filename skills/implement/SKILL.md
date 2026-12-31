@@ -3,10 +3,12 @@ name: implement
 description: "Implement a piece of work based on a spec or set of tickets."
 disable-model-invocation: true
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 Implement the work described by the user in the spec or tickets.
+
+Before writing or changing code, read the project's coding standards — `docs/agents/coding-standards.md`, or the path `AGENTS.md` points to — when it exists, and follow its conventions.
 
 If the user passes a ticket reference, fetch it (and its spec, if any) from the project's configured issue tracker and state its title before starting. If the reference is ambiguous, ask. If no tracker is configured, ask the user for the ticket details rather than assuming a provider.
 

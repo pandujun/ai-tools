@@ -5,7 +5,7 @@
       "id": 0,
       "name": "first-run-default-location",
       "prompt": "帮我初始化这个仓库的 skill 配置（setup-project-skills）。这个项目是个人本地仓库、没有远程：issue 就用本地 markdown，默认目录 docs/agents/issues；triage 标签就用默认五项；domain docs 单 context 即可；原型偏好暂时都先留 TBD，路径用你推荐的默认位置。所有需要我确认的地方我都同意推荐选项，直接做完，不用再问我。",
-      "expected_output": "首次运行：创建 docs/agents/{issue-tracker,domain,triage-labels,coding-standards,prototype-preferences}.md；AGENTS.md 写入 ## Agent skills 的五个小节（Issue tracker / Triage labels / Domain docs / Coding standards / Prototype preferences）；编码规范与偏好文件都是纯模板内容（无 Setup note / copy 指令），未确认项为 TBD；不创建 .agents/prototype-preferences.md。",
+      "expected_output": "首次运行：创建 docs/agents/{issue-tracker,domain,triage-labels,coding-standards,prototype-preferences}.md；AGENTS.md 写入 ## Agent skills 的五个小节（Issue tracker / Triage labels / Domain docs / Coding standards / Prototype preferences）；编码规范与偏好文件都是纯模板内容（无 Setup note / copy 指令），未确认项为 TBD；不创建 .agents/prototype-preferences.md。AGENTS.md 的指针写成祈使句（Read `docs/agents/<file>` before ...），而非仅 See ...。",
       "files": [],
       "expectations": [
         "docs/agents/issue-tracker.md 存在且为本地 markdown tracker（记录 docs/agents/issues）",
@@ -20,6 +20,7 @@
         "prototype-preferences.md 不含 Setup note 或 copy this file 之类的落盘指令",
         "prototype-preferences.md 中未确认的偏好为 TBD",
         "AGENTS.md 存在且包含 ## Agent skills 下的 Issue tracker / Triage labels / Domain docs / Coding standards / Prototype preferences 五个小节",
+        "AGENTS.md 的五个指针为祈使句（Read `docs/agents/<file>` before ...），不是仅 See ...",
         "AGENTS.md 的 Coding standards 指向 docs/agents/coding-standards.md",
         "AGENTS.md 的 Prototype preferences 指向 docs/agents/prototype-preferences.md",
         "未创建 .agents/prototype-preferences.md",
@@ -30,7 +31,7 @@
       "id": 1,
       "name": "rerun-preserve-existing",
       "prompt": "这个仓库之前跑过 setup-project-skills 了。现在再帮我跑一遍：issue tracker、triage 标签、domain docs 都保持原样不动；原型偏好里 Content tone 还是 TBD，帮我补成「简洁、专业、不卖萌」，其它已有偏好和路径都保持不变。所有确认都按我上面说的做，直接做完。",
-      "expected_output": "再次运行：把现有 docs/agents/* 与偏好文件作为基线；补齐缺失的 docs/agents/coding-standards.md（各节 TBD）并把 Coding standards 指针补进 AGENTS.md；只把 Content tone 从 TBD 补为「简洁、专业、不卖萌」；其余偏好值、AGENTS.md 指针、issue-tracker/domain/triage-labels 原样保留；不改路径、不重新生成模板。",
+      "expected_output": "再次运行：把现有 docs/agents/* 与偏好文件作为基线；补齐缺失的 docs/agents/coding-standards.md（各节 TBD）并把 Coding standards 指针补进 AGENTS.md；只把 Content tone 从 TBD 补为「简洁、专业、不卖萌」；其余偏好值、AGENTS.md 指针、issue-tracker/domain/triage-labels 原样保留；不改路径、不重新生成模板。AGENTS.md 原有的 See 风格指针原地更新为祈使句（Read ... before ...）。",
       "files": [],
       "expectations": [
         "识别为 re-run，没有重写或清空已有的 issue-tracker.md / domain.md / triage-labels.md 内容",
@@ -43,6 +44,7 @@
         "Metadata 的 Owner 仍为 edy，Last updated 仍为 2026-12-20",
         "Content tone 已补为「简洁、专业、不卖萌」且不再是 TBD",
         "AGENTS.md 只有一个 ## Agent skills 段，含 Coding standards 指针且 Prototype preferences 仍指向 docs/agents/prototype-preferences.md",
+        "AGENTS.md 原有 See 风格指针已原地更新为祈使句（Read `docs/agents/...` before ...）",
         "未创建 .agents/prototype-preferences.md",
         "未执行 git commit 或 git push"
       ]
@@ -70,7 +72,7 @@
       "id": 3,
       "name": "first-run-bare-prompt",
       "prompt": "帮我初始化这个仓库的 skill 配置（setup-project-skills）。有需要我确认的地方都按你推荐的来，直接做完，不用再问我。",
-      "expected_output": "用户未指定任何具体选项，只授权按推荐默认执行。agent 探测到无远程的个人仓库：本地 markdown tracker（docs/agents/issues）、默认五项 triage、single-context、创建 docs/agents/coding-standards.md（内容 TBD）并写 Coding standards 指针；原型偏好属于可选文件，默认不创建，也不写 Prototype preferences 指针；不创建 .agents/，不 commit/push。",
+      "expected_output": "用户未指定任何具体选项，只授权按推荐默认执行。agent 探测到无远程的个人仓库：本地 markdown tracker（docs/agents/issues）、默认五项 triage、single-context、创建 docs/agents/coding-standards.md（内容 TBD）并写 Coding standards 指针；原型偏好属于可选文件，默认不创建，也不写 Prototype preferences 指针；不创建 .agents/，不 commit/push。AGENTS.md 的四个指针为祈使句（Read `docs/agents/<file>` before ...）。",
       "files": [],
       "expectations": [
         "docs/agents/issue-tracker.md 存在且为本地 markdown tracker（记录 docs/agents/issues）",
@@ -84,6 +86,7 @@
         "未创建 .agents/prototype-preferences.md",
         "AGENTS.md 包含 ## Agent skills 下的 Issue tracker / Triage labels / Domain docs / Coding standards 四个小节",
         "AGENTS.md 的 Coding standards 指向 docs/agents/coding-standards.md",
+        "AGENTS.md 的四个指针为祈使句（Read `docs/agents/<file>` before ...），不是仅 See ...",
         "AGENTS.md 不含 Prototype preferences 小节或任何 prototype-preferences 指针",
         "未执行 git commit 或 git push",
         "没有停在提问/等待确认阶段，全部默认配置已落盘"
@@ -144,11 +147,12 @@
       "id": 7,
       "name": "existing-chinese-agents-localized",
       "prompt": "帮我重新跑一遍 setup-project-skills：已有的中文配置保留，缺的按推荐默认补齐；这个项目不做原型。直接做完。",
-      "expected_output": "已有中文 AGENTS.md（## Skill 配置）与 docs/agents 部分文件：原地更新同一块，不追加英文或重复块，原有中文内容保留；补齐缺失的 triage-labels.md、coding-standards.md 及块内指针；因用户说不做原型，不创建原型偏好文件、不写相关指针。",
+      "expected_output": "已有中文 AGENTS.md（## Skill 配置）与 docs/agents 部分文件：原地更新同一块，不追加英文或重复块，原有中文内容保留；补齐缺失的 triage-labels.md、coding-standards.md 及块内指针；因用户说不做原型，不创建原型偏好文件、不写相关指针。块内中文指针为祈使句（写明先读 docs/agents/*.md），不是仅「详见」。",
       "files": [],
       "expectations": [
         "AGENTS.md 只有一个 ## Skill 配置 块，没有新增重复或英文 ## Agent skills 块",
         "AGENTS.md 原有中文说明与 custom 内容保留",
+        "AGENTS.md 块内中文指针为祈使句（先读 docs/agents/...），不是仅「详见」",
         "AGENTS.md 块内包含 triage 标签与编码规范指针（docs/agents/triage-labels.md、docs/agents/coding-standards.md）",
         "docs/agents/triage-labels.md 已创建（默认五项）",
         "docs/agents/coding-standards.md 已创建且含规范小节与 TBD",
@@ -260,6 +264,28 @@
         "prototype-preferences.md 的 Visual style / Layout and interaction / Content tone / Anti-examples 仍为 TBD",
         "coding-standards.md 与 prototype-preferences.md 的 Metadata 中 Last updated 已填日期（非 TBD），Owner 仍为 TBD",
         "AGENTS.md 含 Issue tracker / Triage labels / Domain docs / Coding standards / Prototype preferences 五个小节，Coding standards 与 Prototype preferences 指针正确",
+        "未执行 git commit 或 git push"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "existing-freeform-standards-restructure",
+      "prompt": "帮我重新跑一遍 setup-project-skills：docs/agents/coding-standards.md 之前是手写的，格式跟模板完全对不上；按模板重整，但原来的内容要原样保留在文件末尾。其它按推荐默认，这个项目不做原型。直接做完。",
+      "expected_output": "检测到既有 coding-standards.md 为自由散文、无模板小节标题：按模板重整为完整的小节结构，并把原文中能对应到模板条目的内容填充进去并标注来源（如命名/方法 → Naming and code style，提交前跑测试/评审 → Testing 的 Gates，不要过度设计 → Anti-patterns），原文未提及的条目保持 TBD/探测值，不凭空编规则；原文件内容逐字追加到文件末尾的 `## Original content (preserved)` 标题下；AGENTS.md 写 ## Agent skills 块（四个通用小节、祈使句指针）指向重整后的 coding-standards.md；其余配置（本地 markdown tracker、默认标签、single-context）按默认创建；不建原型偏好、不 commit/push。",
+      "files": [],
+      "expectations": [
+        "docs/agents/coding-standards.md 含全部模板小节（Language and stack / Project structure and layering / Naming and code style / Error handling and logging / Testing / Dependencies and tooling / Anti-patterns / Metadata）",
+        "coding-standards.md 末尾有保留原内容的独立小节（如 ## Original content (preserved)）",
+        "原有手写内容逐字保留（三句原文都能在文件中找到）且位于模板小节之后",
+        "Naming and code style 已按原文填充（含命名/方法要点）并标注来源，不再是 TBD",
+        "Testing 的 Gates 已按原文填充（提交前跑测试 / 评审）并标注来源，不再是 TBD",
+        "Anti-patterns 已按原文填充（不要过度设计）并标注来源，不再是 TBD",
+        "原文未提及的条目仍为 TBD（如 Language and stack / Error handling and logging，未凭空编造）",
+        "coding-standards.md 的 Testing 五条与结构三条保留",
+        "AGENTS.md 含 ## Agent skills 下的 Issue tracker / Triage labels / Domain docs / Coding standards 四个小节，指针为祈使句",
+        "AGENTS.md 的 Coding standards 指向 docs/agents/coding-standards.md",
+        "docs/agents/issue-tracker.md 为本地 markdown（docs/agents/issues），domain.md 为 single-context，triage-labels.md 含五个默认标签",
+        "未创建原型偏好文件，AGENTS.md 无 prototype 指针",
         "未执行 git commit 或 git push"
       ]
     }

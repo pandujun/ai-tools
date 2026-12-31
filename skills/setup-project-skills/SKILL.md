@@ -3,7 +3,7 @@ name: setup-project-skills
 description: "Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, domain doc layout, project coding standards, and (when the project builds prototypes) project-level prototype preferences. Run before first use; safe to re-run to update an existing setup without losing prior choices."
 disable-model-invocation: true
 metadata:
-  version: 1.0.0
+  version: 1.2.0
 ---
 
 # Setup Project Skills
@@ -36,7 +36,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `docs/agents/`: does this skill's prior output already exist? In particular `docs/agents/coding-standards.md`: read it so a re-run can preserve the conventions already recorded instead of regenerating from the template.
 - The local-markdown issues directory: `docs/agents/issues/` is the default, but the project may already use another directory recorded in `docs/agents/issue-tracker.md` (for example an older repo still using `.scratch/`)
 - Prototype preferences: read the file `AGENTS.md` points to if any, else `docs/agents/prototype-preferences.md`, else the legacy `.agents/prototype-preferences.md`, and record their contents. If the legacy file is the only one, mark that it should be migrated. If the repo has its own location convention, note it so Section E can offer it. If none exists, that is normal: the file is optional and Section E asks whether the project needs it.
-- **First run or re-run?** If any of this skill's prior output exists (`docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/triage-labels.md`, `docs/agents/coding-standards.md`, prototype preferences, or an agent-skills block in `AGENTS.md`), treat this as a **re-run**: load the existing configuration as the baseline, keep every prior answer unless the user changes it, and only fill gaps or apply requested changes. Only when none of these exist is it a **first run**.
+- **First run or re-run?** If any of this skill's prior output exists (`docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/triage-labels.md`, `docs/agents/coding-standards.md`, prototype preferences, or an agent-skills block in `AGENTS.md`), treat this as a **re-run**: load the existing configuration as the baseline, keep every prior answer unless the user changes it, and only fill gaps or apply requested changes. Existing files stay byte-identical unless their content actually changes: on a re-run, don't add or rewrite `Detected at setup:` lines when the facts they record are unchanged. Only when none of these exist is it a **first run**.
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This is optional: the triage label table is still needed because `to-spec` / `to-tickets` apply `ready-for-agent`.
 - [Bounded contexts](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense. Almost every repo has just one.
 
@@ -45,6 +45,13 @@ Look at the current repo to understand its starting state. Read whatever exists;
 Summarise what's present and what's missing. Then take the sections in order. One section, one answer, then the next.
 
 Lead each section with the recommended answer so the user can accept it in a word. Give a one-line explainer only when the choice genuinely branches; skip the section entirely when exploration already settled it (Section C when there's only one bounded context; Section E on a re-run when no preferences file exists and the user did not ask for prototypes). Generic defaults (issue tracker from the repo, triage labels, domain docs, coding standards) are written without extra confirmation gates — the user should not have to approve boilerplate one item at a time. Only Section E, which decides whether an optional file gets created at all, asks its own yes/no question. On a re-run, lead with the existing value as the recommendation and only ask about things that are missing, inconsistent, or that the user asked to change; never re-ask settled questions just to reconfirm them.
+
+**Template structure mismatch (check before touching any existing file).** Compare the section structure of each existing `docs/agents/*.md` file and the prototype-preferences file with its seed template. A file that merely lacks a few sections, has extra sections, or uses localized headings is fine — keep it, fill missing sections from the template, preserve everything else. But when the structure is completely incompatible (freeform prose with none of the template's section headings, sections renamed beyond recognition, or an unrelated layout), don't merge template content into it silently. Ask one question with two options:
+
+- **Keep as-is** — don't modify the file; only write the files that are missing, and leave the `AGENTS.md` pointer as it is.
+- **Restructure to the template** — write the template layout, and fill every item the original content clearly speaks to: map passages from the original onto the matching template entries (e.g. naming rules → `Naming and code style`, review or pre-commit test steps → `Testing` → `Gates`, banned practices → `Anti-patterns`), tagging each filled value with `(restructured from original file)`. Leave items the original says nothing about as `TBD` (detected facts still go in with their evidence as usual); never invent a rule the original doesn't state. Then append the original file content verbatim at the end under a `## Original content (preserved)` heading so nothing from the original is lost.
+
+Recommend restructuring, since the consuming skills expect the template's section headings; suggest keeping as-is only when the user says the existing layout is intentional. Show the diff before writing. Once the user has chosen for a file, remember that choice: on a re-run, apply the recorded structure without asking again unless the file's structure changed.
 
 **Section A: Issue tracker.**
 
@@ -129,30 +136,32 @@ The block:
 
 ### Issue tracker
 
-[one-line summary of where issues are tracked]. See `docs/agents/issue-tracker.md`.
+[one-line summary of where issues are tracked]. Read `docs/agents/issue-tracker.md` before creating or updating issues.
 
 ### Triage labels
 
-[one-line summary of the label vocabulary]. See `docs/agents/triage-labels.md`.
+[one-line summary of the label vocabulary]. Read `docs/agents/triage-labels.md` before labelling or triaging issues.
 
 ### Domain docs
 
-[one-line summary of layout: "single-context" or "multi-context"]. See `docs/agents/domain.md`.
+[one-line summary of layout: "single-context" or "multi-context"]. Read `docs/agents/domain.md` before reading or writing domain docs (glossary, ADRs).
 
 ### Coding standards
 
-[one-line summary of what the file records, e.g. "project coding conventions: stack, structure, naming, error handling, testing"]. See `docs/agents/coding-standards.md`.
+[one-line summary of what the file records, e.g. "project coding conventions: stack, structure, naming, error handling, testing"]. Read `docs/agents/coding-standards.md` before writing or changing code, and follow its conventions.
 
 ### Prototype preferences
 
-Project-level preferences for the `prototype` skill. See `<path chosen in Section E>`.
+Project-level preferences for the `prototype` skill. Read `<path chosen in Section E>` before building a prototype.
 ```
 
 Replace `<path chosen in Section E>` with the actual path the user agreed to (default: `docs/agents/prototype-preferences.md`).
 
+**Phrase every pointer as an instruction, not a signpost.** Start the sentence with `Read <path> before ...` (with the real path in backticks, e.g. "Read `docs/agents/coding-standards.md` before writing or changing code"), or the repo language's equivalent (e.g. 「写或改代码前先读 `docs/agents/coding-standards.md`，并按其约定执行」). `AGENTS.md` is auto-loaded, but the files it points to are not; an imperative sentence gets a model to open them even when no engineering skill is loaded, while a bare "See ..." is easy to skip. The block still only points at the files — never copy their content into `AGENTS.md`.
+
 Omit the `### Prototype preferences` sub-block entirely when Section E did not create or find a preferences file (the user said the project doesn't build prototypes, or declined). The `prototype` skill follows that pointer, so a pointer to a non-existent file would mislead it. The `### Coding standards` sub-block is part of the default scaffold and always present, even when the file's sections are still `TBD`.
 
-Keep the language and heading style the repo's `AGENTS.md` already uses: if it is written in Chinese (for example `## Skill 配置` with Chinese subheadings), write the block in Chinese and keep the same pointer paths. The pointers to `docs/agents/*.md` are what other skills rely on; exact heading wording is not.
+Keep the language and heading style the repo's `AGENTS.md` already uses: if it is written in Chinese (for example `## Skill 配置` with Chinese subheadings), write the block in Chinese with Chinese imperative pointers (e.g. 「读 `docs/agents/coding-standards.md`，写代码前先按其约定执行」) and keep the same pointer paths. The pointers to `docs/agents/*.md` are what other skills rely on; exact heading wording is not.
 
 On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the change evidence, before/after verification, and a one-way or two-way door call." (If the host has the `pr` skill installed, you may instead tell the agent to use it.)
 

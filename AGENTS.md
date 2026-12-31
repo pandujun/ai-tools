@@ -26,3 +26,14 @@
 - 评测运行目录里的 `<config>` 用 `with_skill` / `old_skill`（改进已有 skill 时对比旧版）或 `without_skill`（新建 skill 的未加载基线）；`grade.py` 要能重跑并复现 `grading.json` 与基准结果。
 - `skills/*-workspace/` 已在 `.gitignore` 中整体忽略，评测产物不进版本库（fixture 与运行副本里常带嵌套 `.git`，提交会变成 gitlink）。需要长期保留的结论写进 `benchmark.md` 或 issue；`__pycache__`、`.pyc` 等缓存同样不提交。
 - 测试一个 skill 时按类型组合：行为评测走 `evals/evals.json` + `skills/<skill>-workspace/`，脚本逻辑用 `tests/` 里的单元测试；不要用单元测试代替 skill 行为评测。
+
+## Skill 版本
+
+- 每个 skill 的 `SKILL.md` frontmatter 用 `metadata.version`（semver）记录版本号：
+
+  ```yaml
+  metadata:
+    version: 1.0.0
+  ```
+- 改动 skill 的行为、模板或约定时同步递增版本号（措辞修订用 patch，行为/输出变化用 minor，破坏性变更用 major）。
+- 例外：外部锁定来源的 skill（`skills-lock.json` 中的 `skill-creator`、`writing-for-agents`）不写版本号，以免破坏上游哈希校验；IDE 自带的 `ij-debugger` 版本由其 `metadata.json` 与插件管理，同样不写进 frontmatter。

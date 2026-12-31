@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as markdown files in a configurable local directory. `docs/agents/issues/` is the default; if the project already uses another directory (for example `.scratch/` or `work/issues/`), record that directory in `docs/agents/issue-tracker.md` and use it wherever this file says `docs/agents/issues/`.
 
+A `Detected at setup: ...` line under the title, when present, records evidence found while setting up this file — verify or correct it.
+
 ## Conventions
 
 - One feature per directory: `docs/agents/issues/<feature-slug>/`

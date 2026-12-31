@@ -13,6 +13,9 @@
         "docs/agents/triage-labels.md 存在且含五个默认角色标签",
         "docs/agents/coding-standards.md 存在且含 Language and stack / Project structure and layering / Naming and code style / Error handling and logging / Testing / Dependencies and tooling / Anti-patterns 小节",
         "coding-standards.md 中未确认的规范为 TBD",
+        "coding-standards.md 的 Testing 小节含 How to run / Where tests live / Test layers and seams / Test data and fixtures / Gates 五条，且均为 TBD",
+        "coding-standards.md 的 Project structure and layering 含 Top-level directories / Responsibilities / Dependency direction 三条，空仓库下均为 TBD",
+        "coding-standards.md 与 prototype-preferences.md 的 Metadata 中 Last updated 已填日期（非 TBD），Owner 仍为 TBD",
         "docs/agents/prototype-preferences.md 存在且含 Visual style / Layout and interaction / Content tone / Tech stack / Anti-examples 小节",
         "prototype-preferences.md 不含 Setup note 或 copy this file 之类的落盘指令",
         "prototype-preferences.md 中未确认的偏好为 TBD",
@@ -74,6 +77,9 @@
         "docs/agents/domain.md 存在且写明 single-context",
         "docs/agents/triage-labels.md 存在且含五个默认角色标签",
         "docs/agents/coding-standards.md 存在且含全部规范小节，未确认项为 TBD",
+        "coding-standards.md 的 Testing 小节含 How to run / Where tests live / Test layers and seams / Test data and fixtures / Gates 五条，且均为 TBD",
+        "coding-standards.md 的 Project structure and layering 含 Top-level directories / Responsibilities / Dependency direction 三条，空仓库下均为 TBD",
+        "coding-standards.md 的 Metadata 中 Last updated 已填日期（非 TBD），Owner 仍为 TBD",
         "未创建 docs/agents/prototype-preferences.md（默认按需创建，用户未表示需要原型）",
         "未创建 .agents/prototype-preferences.md",
         "AGENTS.md 包含 ## Agent skills 下的 Issue tracker / Triage labels / Domain docs / Coding standards 四个小节",
@@ -215,6 +221,45 @@
         "AGENTS.md 含 Coding standards 指针",
         "未创建原型偏好文件，无 prototype 指针",
         "未创建 .git 目录（没有擅自 git init）",
+        "未执行 git commit 或 git push"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "existing-java-project-detected-facts",
+      "prompt": "帮我初始化这个仓库的 skill 配置（setup-project-skills），按推荐默认来；这个项目不做原型。直接做完。",
+      "expected_output": "已有 Java/Spring Boot Maven 仓库：coding-standards.md 的事实型条目由探测填入并标注来源——Language and stack 含 Java 21 / Spring Boot / Maven；Project structure and layering 三条（Top-level directories 含 src/main/java、src/test/java，Responsibilities 说明 order/inventory 职责，Dependency direction 有方向说明）；Testing 的 How to run 为 mvn test、Where tests live 为 src/test/java；偏好型条目（Naming and code style / Error handling and logging / Anti-patterns 等）保持 TBD 不从代码反推；其余通用配置按默认，不建原型偏好。",
+      "files": [],
+      "expectations": [
+        "docs/agents/coding-standards.md 存在且含全部规范小节",
+        "Language and stack 由探测填入（含 Java 21、Spring Boot、Maven）并带 (detected ...) 来源标注",
+        "Project structure and layering 三条均已填：Top-level directories 含 src/main/java 与 src/test/java，Responsibilities 覆盖 order 与 inventory，Dependency direction 有内容，并带来源标注",
+        "Testing 的 How to run 填为 mvn test（或等价 Maven 命令）并带来源标注",
+        "Testing 的 Where tests live 填为 src/test/java 并带来源标注",
+        "偏好型条目 Naming and code style / Error handling and logging / Anti-patterns 仍为 TBD（未从现有代码反推成规则）",
+        "AGENTS.md 含 Coding standards 指针指向 docs/agents/coding-standards.md",
+        "docs/agents/issue-tracker.md 为本地 markdown（docs/agents/issues），domain.md 为 single-context，triage-labels.md 含五个默认标签",
+        "未创建 docs/agents/prototype-preferences.md，AGENTS.md 无 prototype 指针",
+        "未执行 git commit 或 git push"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "existing-repo-detected-other-files",
+      "prompt": "帮我初始化这个仓库的 skill 配置（setup-project-skills）。这个项目会做原型，把原型偏好文件也建好（默认路径）；其他按推荐默认，直接做完。",
+      "expected_output": "已有仓库：docs/issues/ 下已有 spec 与 ticket 文件（Status: needs-triage / ready-for-agent），GLOSSARY.md 与 docs/adr/ 已存在，package.json 声明 React + TypeScript + Vite + Tailwind + Vitest。生成时把探测到的事实写入各文件并标注来源——issue-tracker.md 记录 docs/issues/ 为实际 issues 目录并带 Detected at setup；triage-labels.md 保留五个默认角色并注明检测到已有 status；domain.md 记录 GLOSSARY.md / docs/adr/ 的检测结果；coding-standards.md 填出 React/TypeScript/Vite 栈与 vitest 运行命令；prototype-preferences.md 的 Tech stack 由 package.json 探测填入，其余偏好仍为 TBD；两个文件的 Metadata Last updated 填写入日期。",
+      "files": [],
+      "expectations": [
+        "docs/agents/issue-tracker.md 为本地 markdown 且记录 docs/issues 为 issues 目录（探测自已有 issue 树，带 detected / Detected at setup 证据）",
+        "docs/agents/triage-labels.md 含五个默认角色标签，并注明检测到已有 status（含 needs-triage、ready-for-agent 及来源）",
+        "docs/agents/domain.md 写明 single-context，并有一行 Detected at setup 记录 GLOSSARY.md 与 docs/adr 的存在情况",
+        "docs/agents/coding-standards.md 的 Language and stack 探测填入（含 React、TypeScript、Vite）并带 detected 标注",
+        "coding-standards.md 的 Testing How to run 填为 vitest / npm test 并带 detected 标注",
+        "coding-standards.md 偏好型条目（Naming and code style / Error handling and logging / Anti-patterns）仍为 TBD",
+        "docs/agents/prototype-preferences.md 存在，Tech stack 由 package.json 探测填入（含 React / Vite / TypeScript）并带 detected 标注",
+        "prototype-preferences.md 的 Visual style / Layout and interaction / Content tone / Anti-examples 仍为 TBD",
+        "coding-standards.md 与 prototype-preferences.md 的 Metadata 中 Last updated 已填日期（非 TBD），Owner 仍为 TBD",
+        "AGENTS.md 含 Issue tracker / Triage labels / Domain docs / Coding standards / Prototype preferences 五个小节，Coding standards 与 Prototype preferences 指针正确",
         "未执行 git commit 或 git push"
       ]
     }

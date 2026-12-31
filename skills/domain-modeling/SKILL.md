@@ -1,6 +1,8 @@
 ---
 name: domain-modeling
 description: 构建并打磨项目领域模型。用于讨论代码库术语、编写或编辑 GLOSSARY.md、记录或编辑 ADR。
+metadata:
+  version: 1.0.0
 ---
 
 # Domain Modeling（领域建模）

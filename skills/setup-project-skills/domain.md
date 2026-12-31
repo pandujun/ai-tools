@@ -1,6 +1,6 @@
 # Domain Docs
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+How the engineering skills should consume this repo's domain documentation when exploring the codebase. A `Detected at setup: ...` line under the title, when present, lists which glossary/ADR paths exist in this repo — verify or correct it.
 
 ## Before exploring, read these
 

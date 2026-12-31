@@ -2,6 +2,8 @@
 name: retro
 description: "Conduct a retrospective on a coding session when the user explicitly requests one."
 disable-model-invocation: true
+metadata:
+  version: 1.0.0
 ---
 
 The user has asked for a **retrospective**. You are suggesting improvements to the coding agent's **environment** to improve future runs.

@@ -2,6 +2,8 @@
 name: route-flow
 description: Route Flow — choose which skill or flow fits your situation in DSH + Java development. A router over the skills installed from this repo; items marked 「若仓库有对应 skill」 are not installed here and list their fallback.
 disable-model-invocation: true
+metadata:
+  version: 1.0.0
 ---
 
 # Route Flow

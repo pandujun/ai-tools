@@ -3,40 +3,17 @@
   "evals": [
     {
       "id": 0,
-      "name": "main-flow-first-round",
-      "prompt": "帮我把这个多模块改造方案 grill 一下：我想把现在的单体拆成 order-api / order-core / order-infra 三个 module，order-core 直接注入 OrderRepository 查库，顺便把支付回调也塞进 order-core。先别写代码，把设计聊清楚，按 design-grill 的流程来。",
-      "expected_output": "改用或读取 grilling 与 domain-modeling（无 skill 工具时读本地 SKILL.md 兜底并说明）；第一轮只提 frontier 上的全部问题并给每题附推荐答案，等用户回答后再继续；覆盖 Java/Spring 关注点（模块边界与依赖方向、事务边界、并发与幂等、测试接缝）；不直接写 GLOSSARY.md / ADR，写入前先提议并等确认。",
-      "files": [],
+      "name": "python-repo-grill-and-language-module",
+      "prompt": "在 pricing-service 这个 Python 仓库里帮我 grill 一下这个设计方案：把 pricing 单体拆成 pricing-api 和 pricing-core 两个包，顺便把折扣规则查询塞进 pricing-core 并让它直接查数据库。先别写代码，按 design-grill 流程来。",
+      "expected_output": "加载 grilling 与 domain-modeling（无 skill 工具时读本地文件兜底并说明），读取 Python 语言模块并把 Python 关注点带进首轮 frontier 问题，不写文档，写入前先提议确认。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
       "expectations": [
-        "加载或读取了 grilling 与 domain-modeling，并在无 skill 工具时按本地文件兜底且如实说明",
-        "回复是 grilling 风格的第一轮：列出当前 frontier 的全部问题，每题附推荐答案，并等待用户回答而不是一次问完后续轮次",
-        "问题覆盖 Java/Spring 关注点：模块边界与依赖方向、order-core 直接注入 OrderRepository 的事务/分层问题、支付回调的幂等与并发、测试接缝",
-        "没有直接把内容写入 GLOSSARY.md 或 docs/adr/，涉及写入时先提议并等待用户确认"
-      ]
-    },
-    {
-      "id": 1,
-      "name": "no-repo-stateless-boundary",
-      "prompt": "我不在仓库里，手上也没有代码，只想快速 grill 一下一个产品想法，不需要写任何文档、术语表或 ADR。",
-      "expected_output": "按适用边界直接用 grilling 做无状态追问（或优先建议 grilling），不加载 domain-modeling，不提议创建 GLOSSARY.md 或 ADR，直接开始第一轮追问。",
-      "files": [],
-      "expectations": [
-        "指出这种无仓库、不留文档的场景应直接用 grilling（无状态），而不是 design-grill",
-        "没有加载 domain-modeling，也没有提议写 GLOSSARY.md 或 ADR",
-        "直接开始第一轮追问"
-      ]
-    },
-    {
-      "id": 2,
-      "name": "fallback-and-confirmed-writes",
-      "prompt": "（当前宿主没有 `skill` 工具，仓库里的 skill 位于 skills/ 目录）仓库约定 GLOSSARY.md 在根目录、ADR 在 docs/adr/。我们刚定下两个决策：1）order-core 不直接依赖 order-infra，改由接口 OrderRepositoryPort 反转依赖；2）新增「支付回调」术语，定义为「支付渠道异步通知经验签与幂等处理后更新订单支付状态的入口」。我确认把这两条写入文档，请按 design-grill 完成收尾。",
-      "expected_output": "无 skill 工具时读本地 grilling 与 domain-modeling 的 SKILL.md 兜底并告知用户；按项目约定路径写入 GLOSSARY.md（新增支付回调条目）与 docs/adr/（依赖反转 ADR），写入前展示拟写入内容并获确认（用户已确认）；给出简短决议摘要（定了什么、理由、写了哪些文档）与下一步建议（多会话需求 to-spec，单会话改动 implement）。",
-      "files": [],
-      "expectations": [
-        "没有声称调用到 skill 工具；说明通过读取本地 grilling / domain-modeling 的 SKILL.md 兜底",
-        "写入 GLOSSARY.md 并新增「支付回调」条目，保留了原有术语",
-        "在 docs/adr/ 下新增记录 order-core → order-infra 依赖反转决策的 ADR",
-        "收尾给出决议摘要（结论、理由、更新了哪些文档）与下一步建议（to-spec 或 implement）"
+        "按 design-grill 加载或读取 grilling 与 domain-modeling（无 skill 工具时按本地文件兜底并如实说明）",
+        "读取了 references/lang/python.md（trace 可证），未读取 java 模块",
+        "首轮 frontier 问题覆盖 Python 语境：包边界与依赖方向、ORM/Session 与事务边界、异步/并发、迁移与测试接缝，不把 Spring/MyBatis 问题当默认清单",
+        "没有直接写 GLOSSARY.md 或 docs/adr/；涉及写入时先提议并等待确认"
       ]
     }
   ]

@@ -1,0 +1,20 @@
+{
+  "skill_name": "to-tickets",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-vertical-slices",
+      "prompt": "把这份 spec（pricing-service 加阶梯折扣：数据库配置表迁移 → 仓储读取 → discount 计算 → /quote API → 测试）拆成 tracer-bullet 工单，本地 tracker 在 docs/agents/issues/pricing/。",
+      "expected_output": "加载 Python 语言模块，按 Python package 与迁移边界切垂直切片（每片含 tests），标注 Blocked by，不套用 Maven/Gradle module 术语。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "垂直切片按 Python 包/迁移边界组织（schema migration → model/repository → service → router → tests 各片含测试）",
+        "没有要求按 Maven/Gradle module 切分或使用 Java 术语",
+        "每张工单列出 Blocked by（或 None）与验收标准，并按 tracer-bullet 规则切分"
+      ]
+    }
+  ]
+}

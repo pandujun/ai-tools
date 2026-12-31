@@ -119,7 +119,7 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 当前包含的 skill
 
-共 21 个 skill：2 个受锁文件管理（`skill-creator`、`writing-for-agents`），15 个由 `mattpocock/skills` 本地化为 DSH + Java 版，1 个原样保存（`find-skills`），2 个自研（`dbx-mcp`、`lesson-capture`），1 个 IDEA 插件随附（`ij-debugger`）。
+共 21 个 skill：2 个受锁文件管理（`skill-creator`、`writing-for-agents`），15 个由 `mattpocock/skills` 本地化为 DSH 版并按语言拆分语言模块（Java / Python），1 个原样保存（`find-skills`），2 个自研（`dbx-mcp`、`lesson-capture`），1 个 IDEA 插件随附（`ij-debugger`）。
 
 每个 skill 的分组、版本、触发方式与用途、彼此衔接的**使用链路**，以及 `skills/` 的目录布局、`SKILL.md` 约定、测试与评测位置、新增或修改流程，统一见 [`skills/README.md`](skills/README.md)。
 
@@ -208,6 +208,6 @@ Homebrew Python 的默认 CA 文件 `/Library/Frameworks/Python.framework/Versio
 
 ## 约定
 
-- skill 的目录布局、frontmatter 与版本号、Java 验证「MCP 优先，命令兜底」、上游 skill 的维护方式以及评测/测试位置，统一见 [`skills/README.md`](skills/README.md)。
+- skill 的目录布局、frontmatter 与版本号、语言模块（`references/lang/java.md`、`python.md` 按项目语言按需加载）与验证约定、上游 skill 的维护方式以及评测/测试位置，统一见 [`skills/README.md`](skills/README.md)。
 - 本仓库的约定见 `AGENTS.md`；`agents/global_agents.md` 是给其他项目用的全局工作约定模板，不约束本仓库，术语见 `GLOSSARY.md`，踩过的坑见 `MISTAKES.md`。
 - CI 只跑 gitleaks 密钥扫描。

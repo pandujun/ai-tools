@@ -1,6 +1,20 @@
-# Good and Bad Tests
+# Java testing module
 
-The Java examples below use JUnit 5, AssertJ, and Mockito; domain names and SQL schemas are illustrative. Choose versions and dependencies from the project under test.
+Read this when the project is Java (see the Language modules table in SKILL.md). It follows the same red → green rules; only the stack details change. Examples use JUnit 5, AssertJ, and Mockito; domain names and SQL schemas are illustrative. Choose versions and dependencies from the project under test.
+
+Use the project's existing versions and dependencies as the source of truth. A common stack is JUnit 5 with AssertJ assertions and Mockito at external boundaries. Spring Boot Test provides `@WebMvcTest` for web slices, `@SpringBootTest` for cross-layer integration, and `@MybatisTest`/a MyBatis test slice when the corresponding starter and version provide one. Use Testcontainers or a real database for Mapper/XML SQL and persistence contracts, not H2 as a MySQL substitute.
+
+## Verification path: MCP first, commands as fallback
+
+When running the red/green loop in a Java project, prefer IDE MCP over shell commands. In DSH the tools are exposed as `mcp__magpie__idea__*` (or routed through `mcp__magpie__idea__execute_tool`):
+
+- Compile with `build_project` (`--rebuild true` for a full build, `--filesToRebuild` for changed files); check single files with `get_file_problems` / `lint_files`.
+- Run a test or an app through `get_run_configurations` → `execute_run_configuration --configurationName <name>`; when the test's `filePath` + `line` is known, call `execute_run_configuration` with those directly. Start services with an existing run configuration instead of `bootRun` / `spring-boot:run`.
+- Debug runtime state through `ij-debugger` (`xdebug_*`, logpoint first).
+
+Fall back to `./mvnw` / `mvn` or `./gradlew` only when MCP tools are not exposed, the call fails, or the task needs a CLI-only capability (CI build, clean, specific profile/flags). Say which path was used and why it fell back.
+
+## Good and Bad Tests
 
 ## Good Tests
 
@@ -112,7 +126,7 @@ List<LineItem> items = List.of(
 assertThat(calculateTotal(items)).isEqualByComparingTo("15.00");
 ```
 
-## Java 测试栈
+## Java 测试栈与模拟
 
 - **JUnit 5 + AssertJ + Mockito**：JUnit 5 组织测试生命周期，AssertJ 表达可读断言，Mockito 只用于隔离外部系统边界；不要用 Mockito mock 自己的内部协作者或 Mapper 来代替 SQL 测试。
 - **Spring Boot Test**：`@WebMvcTest` 用于 controller/web 层切片，通常配合 MockMvc；`@SpringBootTest` 用于需要跨层协作的集成测试；`@MybatisTest` 或其他 MyBatis 测试切片取决于所用 starter 与版本，不提供时用 `@SpringBootTest` 配测试配置。优先用最小切片，只有确实需要时才启动完整上下文。
@@ -162,3 +176,9 @@ assertThat(service.orderTime()).isEqualTo(LocalDateTime.of(2026, 1, 1, 0, 0));
 **H2 与 MySQL 方言差异**：两者在类型、函数、upsert/insert-ignore、JSON、排序规则、锁与隔离级别、DDL 和约束报错上可能不同。H2 可用于与 MySQL 语义无关的快速测试；涉及生产方言或持久层契约时改用 Testcontainers/真实 MySQL。
 
 **Spring context 缓存**：Spring 按测试上下文配置缓存 `ApplicationContext`，相同切片、配置、profile 和上下文定制器可以复用。不同的 `@MockBean`/`@MockitoBean`（按 Spring Boot 版本选择）、测试属性、profile 或定制器组合会创建新上下文并重复启动；优先复用最小切片和稳定配置，避免为每个测试随意改上下文键。
+
+### Mock 与时间
+
+Mockito 只用于隔离外部系统边界（支付网关、邮件、第三方 HTTP），不要 mock 自己的内部协作者或 Mapper 来代替 SQL 测试。Spring 测试切片里用 `@MockitoBean`（或按 Spring Boot 版本用 `@MockBean`）替换 service 依赖只用于隔离 web 层，验证的是 controller 到接口的映射，不是 Service 行为。
+
+时间相关代码注入 `Clock` 并用 `Clock.fixed(...)`，不要 mock `LocalDateTime.now()`；持久化断言用真实数据库，不要 mock 掉 SQL。

@@ -3,7 +3,7 @@ name: to-tickets
 description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker).
 disable-model-invocation: true
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # To Tickets
@@ -11,6 +11,17 @@ metadata:
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
 The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to load the `setup-project-skills` skill with the `skill` tool (it is user-invoked, so the agent cannot load it on its own). When `docs/agents/triage-labels.md` is missing, use the default `ready-for-agent` label for agent-ready tickets and say so once in the breakdown.
+
+## Language modules
+
+Read only the module for the project's language when slicing — don't read both:
+
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
+
+Each module explains how a vertical slice maps onto that stack's module/package layout and test layers.
 
 ## Process
 
@@ -31,7 +42,7 @@ Break the work into **tracer bullet** tickets.
 <vertical-slice-rules>
 
 - Each slice cuts a narrow but COMPLETE path through every layer (DB schema → Mapper → Service → Controller → tests): vertical, NOT a horizontal slice of one layer. If the frontend lives in a separate repository, the backend slice stops at the API boundary and does not include a UI layer.
-- In a multi-module Maven/Gradle repo, a slice follows module boundaries: one slice need not span every layer of every module, only the layers inside the module(s) it touches.
+- In a multi-module / multi-package repo, a slice follows module or package boundaries (Maven/Gradle module, Python package, monorepo workspace member): one slice need not span every layer of every module, only the layers inside the module(s) or package(s) it touches. Language-specific layout notes are in the language module.
 - A completed slice is demoable or verifiable on its own
 - Each slice is sized to fit in a single fresh context window
 - Any prefactoring should be done first

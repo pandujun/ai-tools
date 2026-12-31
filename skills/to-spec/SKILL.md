@@ -3,7 +3,7 @@ name: to-spec
 description: "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed."
 disable-model-invocation: true
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
@@ -76,6 +76,13 @@ Any further notes about the feature.
 
 </spec-template>
 
-## Java / Spring Boot notes
+## Language modules
 
-This spec format fits Spring Boot features and tickets: a new endpoint, a service behavior change, a scheduled job, a data migration, or a bug ticket that needs an agreed contract before coding. Implementation Decisions can name controllers, services, repositories, entities, DTOs, Spring configuration and migrations in language-neutral terms (module and interface names, not file paths); Testing Decisions can point at JUnit, MockMvc or Testcontainers tests as prior art. Keep the template itself language-agnostic.
+Read only the module for the project's language — don't read both:
+
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
+
+The template stays language-neutral; each module only supplies examples of what Implementation and Testing Decisions typically name in that stack (modules, interfaces, prior-art tests).

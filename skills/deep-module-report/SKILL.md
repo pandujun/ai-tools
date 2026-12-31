@@ -3,7 +3,7 @@ name: deep-module-report
 description: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.
 disable-model-invocation: true
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Deep Module Report
@@ -12,8 +12,19 @@ Surface architectural friction and propose **deepening opportunities**: refactor
 
 This command is _informed_ by the project's domain model and built on a shared design vocabulary:
 
-- Load the `codebase-design` skill with the `skill` tool for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion, and in architectural prose don't drift into "component," "service," "API," or "boundary." (Java framework layer names are a separate matter; see "Java / Spring Boot notes" below.)
+- Load the `codebase-design` skill with the `skill` tool for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion, and in architectural prose don't drift into "component," "service," "API," or "boundary." (Framework layer names are a separate matter; see the language module below.)
 - The project's domain glossary gives names to good seams; ADRs record decisions this command should not re-litigate. If the project already has conventions for where these live (e.g. a glossary file and an ADR directory configured in `AGENTS.md` or `docs/agents/domain.md`), follow those; otherwise read `GLOSSARY.md` and `docs/adr/` when present.
+
+## Language modules
+
+Read only the module for the project's language before scanning — don't read both:
+
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
+
+Each module lists that stack's framework-layer notes, shallow patterns to look for, module boundaries, and natural seams/tests. The process below is language-neutral.
 
 ## Process
 
@@ -71,12 +82,3 @@ Side effects happen inline as decisions crystallize:
 - **Sharpening a fuzzy term during the conversation?** Update the glossary right there.
 - **User rejects the candidate with a load-bearing reason?** Offer an ADR (in the project's ADR directory; `docs/adr/` by default), framed as: _"Want me to record this as an ADR so future architecture reviews don't re-suggest it?"_ Only offer when the reason would actually be needed by a future explorer to avoid re-suggesting the same thing; skip ephemeral reasons ("not worth it right now") and self-evident ones.
 - **Want to explore alternative interfaces for the deepened module?** Load the `codebase-design` skill with the `skill` tool and use its design-it-twice pattern. If the host supports sub-agents, run its sub-agent passes in parallel; otherwise run them sequentially in the current context and tell the user.
-
-## Java / Spring Boot notes
-
-Deep module thinking applies to Java multi-module Maven/Gradle projects and Spring Boot applications, with a few adjustments:
-
-- **Framework layer names are not the vocabulary being replaced.** `@Service`, `@Component`, `@Repository`, `@Controller`, `@RestController`, and `@Configuration` are Spring stereotypes and layer names. They do not conflict with the deep-module concept: a deep module can be a `@Service` with a small public interface hiding many collaborators. Keep those annotations and class names unless the refactor itself justifies changing them; don't rename `*Service`/`*Component` classes just to match the architecture prose.
-- **Look for shallow Spring layers**: pass-through `@Service` classes that only delegate to a mapper/repository, controller-to-service DTO ping-pong, single-implementation interfaces that add no seam, and `common`/`util` modules that every module reaches into.
-- **Multi-module boundaries**: check Maven/Gradle module dependencies, shared `api`/`common` modules, and Spring Boot starters; a deep module often cuts across several shallow modules or collapses an internal module into one package.
-- **Seams and tests**: `@Transactional` boundaries, Spring events, and `@SpringBootTest` vs slice tests (`@WebMvcTest`, `@DataJpaTest`) are natural seams. Prefer testing through a module's public interface rather than mocking every internal collaborator.

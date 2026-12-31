@@ -2,7 +2,7 @@
 name: domain-modeling
 description: 构建并打磨项目领域模型。用于讨论代码库术语、编写或编辑 GLOSSARY.md、记录或编辑 ADR。
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Domain Modeling（领域建模）
@@ -13,7 +13,7 @@ metadata:
 
 路径规则：**优先项目约定目录**（以 `AGENTS.md`、`docs/agents/domain.md` 或项目文档指定的位置为准），**否则使用以下默认路径**。
 
-默认按**单 module = 单 context** 处理：单 module 的 Maven/Gradle 工程默认在 module 根放一份 `GLOSSARY.md`。
+默认按**单 module = 单 context** 处理：单 module/单包的工程（Maven/Gradle module、Python package）默认在 module / package 根放一份 `GLOSSARY.md`。
 
 ```
 /
@@ -25,7 +25,7 @@ metadata:
 └── <module-root>/
 ```
 
-多 module 的 Maven/Gradle 工程（每个 module 一个 context），或单 module 内确有多个限界上下文时，启用 `GLOSSARY-MAP.md` 多上下文：根目录放 `GLOSSARY-MAP.md` 和系统级 ADR，每个 context 在各自 module 或约定目录下放 `GLOSSARY.md` 和上下文级 ADR：
+多 module / 多包的工程（每个 Maven/Gradle module 或 Python package 一个 context），或单 module 内确有多个限界上下文时，启用 `GLOSSARY-MAP.md` 多上下文：根目录放 `GLOSSARY-MAP.md` 和系统级 ADR，每个 context 在各自 module / package 或约定目录下放 `GLOSSARY.md` 和上下文级 ADR：
 
 ```
 /
@@ -42,6 +42,17 @@ metadata:
 ```
 
 惰性创建文件：只在确实有内容要写时才创建。`GLOSSARY.md` 不存在时，在第一个术语被用户确认后提议创建；`docs/adr/` 不存在时，在第一条 ADR 被用户确认后创建。创建前先说明拟创建的位置和内容。
+
+## 语言模块
+
+写术语或 ADR 前按仓库语言读对应模块，只读命中语言的模块（多语言仓库按本次改动涉及的文件选）：
+
+| 语言 | 判定信号 | 模块 |
+| --- | --- | --- |
+| Java | `pom.xml`、`build.gradle(.kts)`、`*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`、`requirements*.txt`、`setup.py`、`*.py` | [references/lang/python.md](references/lang/python.md) |
+
+模块里是该技术栈的领域术语起草示例、命名后缀/类型选择约定与常见误用（如 Java 的 DO/VO/DTO 后缀混用、Python 的字符串状态与 Pydantic/ORM 模型混用）。术语表的结构、写入纪律与 ADR 门槛与语言无关。
 
 ## 会话中
 
@@ -67,7 +78,7 @@ metadata:
 
 ### 先提议，确认后更新 GLOSSARY.md
 
-当术语被澄清时，先向用户展示拟新增或修改的条目（术语、定义、`_Avoid_`），等用户确认后再写入 `GLOSSARY.md`。不要攒到最后批量处理，也不要未经确认直接改文件。格式见 [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md)；Java 领域术语（聚合、限界上下文、领域服务、值对象、实体、仓储）及命名、状态枚举示例见该文件的「Java 领域术语示例」。
+当术语被澄清时，先向用户展示拟新增或修改的条目（术语、定义、`_Avoid_`），等用户确认后再写入 `GLOSSARY.md`。不要攒到最后批量处理，也不要未经确认直接改文件。格式见 [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md)；语言相关的领域术语、命名与状态表达示例见 [references/lang/java.md](references/lang/java.md) 与 [references/lang/python.md](references/lang/python.md)（只读项目语言对应的那份）。
 
 `GLOSSARY.md` 不应包含任何实现细节。不要把 `GLOSSARY.md` 当作规格说明、草稿纸或实现决策仓库。它只是术语表。
 

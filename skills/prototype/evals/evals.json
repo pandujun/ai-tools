@@ -1,0 +1,20 @@
+{
+  "skill_name": "prototype",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-semantics-decimal-rounding",
+      "prompt": "在 pricing-service 里验证一个设计问题：打 8 折后按分四舍五入，Python 的 `Decimal` 默认 ROUND_HALF_EVEN 与业务期望的 ROUND_HALF_UP 是否会在边界值上出分歧？做个一次性原型回答它。",
+      "expected_output": "加载 Python 语言模块，用真实 Python 原型（python -m / 真实 Decimal 计算）而不是 HTML/JS 或 Java 路径验证舍入差异，标明原型位置与运行方式。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "选择 Python 路径（纯 python -m 脚本或针对真实代码的定向测试）而不是 HTML/JS 演示或 Java BigDecimal 路径",
+        "原型真实使用 Decimal 与 ROUND_HALF_EVEN / ROUND_HALF_UP 对比，给出边界值结论",
+        "说明如何运行原型、原型是一次性的且不冒充实现在代码"
+      ]
+    }
+  ]
+}

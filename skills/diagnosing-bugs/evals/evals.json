@@ -1,0 +1,20 @@
+{
+  "skill_name": "diagnosing-bugs",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-tight-loop-before-theory",
+      "prompt": "pricing-service 的 `/quote` 接口偶尔返回 500，日志只有一行异常，本地复现不出来。帮我诊断这个 bug。",
+      "expected_output": "加载 Python 语言模块，先建立紧反馈回路（单测/TestClient/curl 一条命令），用 Python 调试与性能工具（pytest --pdb / debugpy / py-spy / cProfile），不默认套用 JFR / Arthas / Actuator / Surefire。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "先建立一条可重复的失败信号（pytest 单测 / TestClient / curl），没有跳过反馈回路直接猜假设",
+        "调试与运行证据按 Python 工具给出（pytest -x、--pdb、debugpy、py-spy/cProfile 等），不把 JFR / Arthas / Actuator 当默认方案",
+        "运行命令使用项目环境（uv run 或 python -m），不改用 Maven/Gradle"
+      ]
+    }
+  ]
+}

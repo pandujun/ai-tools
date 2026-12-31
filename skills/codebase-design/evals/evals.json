@@ -1,0 +1,20 @@
+{
+  "skill_name": "codebase-design",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-module-design-vocabulary",
+      "prompt": "帮我设计 pricing-service 里 pricing 的接口：现在 `calculate_total` / `apply_discount` 是散落函数，repository 是个很薄的封装，api 直接调用它们。用深模块的词汇给个设计建议。",
+      "expected_output": "加载 Python 语言模块，用 module/interface/depth/seam/adapter/leverage/locality 词汇，结合 Python 语境（包/模块、Protocol、dataclass、ORM 会话接缝）给出设计，不套用 Java @Service/interface 示例。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "使用 module / interface / depth / seam / adapter / leverage / locality 词汇，没有漂移到 component / service / API / boundary",
+        "设计落到 Python 语境：包或模块接口、Protocol/函数签名、dataclass 值对象、repository/ORM 会话作为接缝",
+        "没有把 Java 的 IXxxService/XxxServiceImpl 或 @Service 作为主要示例"
+      ]
+    }
+  ]
+}

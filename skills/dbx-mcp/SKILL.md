@@ -2,7 +2,7 @@
 name: dbx-mcp
 description: 通过 DBX MCP 查询数据库、查看表结构、执行 SQL 或做任何数据库操作时使用。只要用户提到 DBX、数据库连接、查数据、看表、表结构、字段、SQL、执行计划、事务、Redis、MongoDB，或当前会话暴露了 dbx_* 工具，就先加载本 skill；它给出连接/库解析、工具选择、错误恢复和写入确认的固定流程，避免每次新对话靠试错。
 metadata:
-  version: 1.1.1
+  version: 1.2.0
 ---
 
 # DBX MCP 操作规范
@@ -97,16 +97,14 @@ DBX 的 SQL 作用域检查可能把 `information_schema` 当成「另一个库�
 | `TRANSACTION_UNSUPPORTED` | 显式事务只支持本地原生 MySQL；PostgreSQL、Oracle、达梦或 SSH/代理连接不适用 | 改用普通查询或项目约定流程；仅当工具和当前后端明确支持时用 `dbx_execute_batch` 的 `use_transaction`，普通查询不保证原子性/可回滚 |
 | `MCP_POLICY_UNAVAILABLE` | 策略暂时不可用 | 稍后重试一次；仍失败告诉用户 |
 
-## 业务核对：MyBatis-Plus / Spring 场景
+## 业务核对：ORM 场景
 
-裸表查询绕过应用层插件和业务上下文。排查业务 bug 时，先对照项目配置、实际执行的脱敏 SQL / 日志与接口返回；下列机制都会让 DBX 裸表结果与业务接口不一致，**不能仅凭裸表数据判断业务 bug**：
+裸表查询绕过应用层的 ORM 插件与业务上下文。排查业务 bug 时，先对照项目配置、实际执行的脱敏 SQL / 日志与接口返回；ORM 层的逻辑删除、租户过滤、分页改写、自动填充、乐观锁、多数据源路由等机制都会让 DBX 裸表结果与业务接口不一致，**不能仅凭裸表数据判断业务 bug**。按项目语言读对应模块（只读命中语言的模块）：
 
-- **逻辑删除**：`@TableLogic` 等会改写查询/更新，自动附加未删除条件；裸表会同时看到逻辑删除行，条数或存在性不同不一定是接口漏查/多查。
-- **租户插件**：租户拦截器按当前租户上下文注入 `tenant_id` 等条件；先确认调用租户和上下文，别把裸表中的其他租户记录当作租户隔离失效。
-- **分页 count**：分页插件会改写 `count` SQL，join、`DISTINCT`、`GROUP BY` 等还可能影响总数；接口 `total` 与裸表 `COUNT(*)` 有差异时，要核对改写后的 count SQL 和分页配置。
-- **字段自动填充**：`MetaObjectHandler` 只在约定的 ORM 写入路径触发，数据库默认值也未必等价；裸表缺值或默认值不同，要先确认值由哪条写入链路生成，不能直接判定接口未填充。
-- **乐观锁**：`@Version` / 乐观锁拦截器只在约定的更新路径追加版本条件；裸表更新绕过版本校验，或手工核对时漏看版本值，都会误判更新失败/覆盖问题。
-- **多数据源路由**：`@DS`、动态数据源或 `AbstractRoutingDataSource` 按调用上下文路由，读写、嵌套调用或事务内可能指向不同库；先确认业务实际路由到的数据源，不能拿另一库的裸表当作接口数据。
+| 语言 | 判定信号 | 模块 |
+| --- | --- | --- |
+| Java | `pom.xml`、`build.gradle(.kts)`、`*.java`；MyBatis-Plus / JPA | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`、`requirements*.txt`、`*.py`；Django ORM / SQLAlchemy | [references/lang/python.md](references/lang/python.md) |
 
 结论：裸表只作定位线索。对照实际数据源、租户、事务上下文、应用插件、脱敏 SQL / 日志和可复现的接口结果，再判断是否为业务 bug。
 

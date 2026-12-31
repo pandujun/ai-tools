@@ -2,7 +2,7 @@
 name: lesson-capture
 description: 任务收尾复盘、维护错题本，防止同类错误重复出现。出现返工、事故、PR 被退回、门禁失败、发版重试，或用户说「复盘」「收尾自查」「记一下错题本」「每日复盘」「又犯上次的错了」「这个坑再踩一遍」时使用；即使用户没明说复盘，只要出现返工或同类错误复现，也先加载再动手。维护项目根 MISTAKES.md（seen 按天计），把 seen ≥3 的问题经人拍板固化为 AGENTS.md 规则、跨项目 skill 或全局约定文件。纯问答、闲聊、不改代码的任务不触发。
 metadata:
-  version: 3.1.0
+  version: 3.1.1
 ---
 
 # 教训沉淀
@@ -114,7 +114,7 @@ grep -o '^### M-[0-9]*' MISTAKES.md | sort -t- -k2 -n | tail -1
 
 ```markdown
 ### M-001 提交前必须跑全量单测（祈使句，不含"注意""尽量"）
-- 规则：提交前跑全量校验（Maven 项目 `mvn verify`，Gradle 项目 `./gradlew check`，以项目约定为准）全绿才算完成；只跑单模块不算
+- 规则：提交前跑全量校验（如 Maven `mvn verify`、Gradle `./gradlew check`、Python `pytest && ruff check .`，以项目约定为准）全绿才算完成；只跑单个模块/文件不算
 - 原因：改了公共工具函数但只跑了单模块测试
 - 证据：#412 / 2026-12-18
 - seen：2026-12-18, 2026-12-19, 2026-12-21

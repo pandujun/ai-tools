@@ -1,0 +1,20 @@
+{
+  "skill_name": "to-spec",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-spec-decisions",
+      "prompt": "把刚才讨论的「pricing-service 支持阶梯折扣，结果按分四舍五入，规则存数据库配置表」整理成 spec 并发到本地 issue tracker（docs/agents/issues/）。不要访谈，直接综合。",
+      "expected_output": "加载 Python 语言模块，写出语言中立模板的 spec，Implementation/Testing Decisions 用 Python 语境（FastAPI router、SQLAlchemy repository、Alembic/Django migration、pytest/TestClient），不出现 JUnit/MockMvc/MyBatis。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "Implementation / Testing Decisions 使用 Python 语境（router、SQLAlchemy repository/session、migration、pytest/TestClient）",
+        "没有出现 JUnit / MockMvc / MyBatis / Spring 配置等 Java 专属内容作为决策示例",
+        "没有访谈用户，直接综合已有讨论；模板不包含具体文件路径或大段代码"
+      ]
+    }
+  ]
+}

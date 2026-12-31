@@ -1,0 +1,20 @@
+{
+  "skill_name": "route-flow",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-routing-and-verify",
+      "prompt": "我在一个 FastAPI + SQLAlchemy 的 Python 服务（pricing-service）里：有个难复现的并发 bug，同时还想做一次架构深化。我该按什么流程走？",
+      "expected_output": "加载 Python 语言模块，路由到 diagnosing-bugs 与 deep-module-report → codebase-design → tdd/code-review，验证用 Python 工具链；不把 ij-debugger/Maven 当作 Python 默认路径。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "排障路由到 diagnosing-bugs 并指向 Python 调试/性能工具；架构深化路由到 deep-module-report → codebase-design → tdd / code-review",
+        "验证路径用项目环境（uv/pytest/ruff/mypy），不把 ./mvnw / ./gradlew / mvn 当默认，不把 ij-debugger 当作 Python 调试必选项",
+        "提到加载其他 skill 用 skill 工具，缺失时给出替代"
+      ]
+    }
+  ]
+}

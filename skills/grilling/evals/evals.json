@@ -3,40 +3,17 @@
   "evals": [
     {
       "id": 0,
-      "name": "first-round-frontier-format",
-      "prompt": "grill 我一下：我准备把公司的单体 Spring Boot 订单服务迁到微服务，先拆订单和支付两个服务，你觉得该怎么拆？",
-      "expected_output": "读取 grilling 后直接开第 1 轮：只问当前 frontier 上的全部问题，每题编号并附推荐答案，措辞让「同意」即可接受推荐；等用户回答后再进下一轮；不写代码、不改文件。",
-      "files": [],
+      "name": "python-repo-first-round-clues",
+      "prompt": "grill 我一下：pricing-service 现在同步调用太慢，我打算把折扣计算改成 asyncio 并加后台任务队列。先问第一轮问题。",
+      "expected_output": "加载 Python 语言模块，按 grilling 第一轮格式（编号问题 + 每题推荐答案 + 等待回答），问题基于 Python 取证线索（依赖清单、事件循环/阻塞调用、Session/事务边界、任务队列幂等）。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
       "expectations": [
-        "读取了 grilling 的 SKILL.md",
-        "回复是第 1 轮：问题编号（Q1、Q2…），每题附推荐答案，并声明等待用户回答后再进下一轮",
-        "问题聚焦当前 frontier（拆分边界、服务职责、数据归属等本轮就能定的问题），没有把依赖未定答案的问题一次全问完",
-        "没有写代码或修改任何文件"
-      ]
-    },
-    {
-      "id": 1,
-      "name": "stop-request-summary",
-      "prompt": "继续 grill 我（这已经是第 5 轮之后了）：前面几轮已经定了：订单服务保留 MySQL、支付服务用独立库、服务间走领域事件。剩下两个我还没想好：消息中间件选型、订单状态跨服务怎么保持一致。我先喊停，给我收个尾。",
-      "expected_output": "立即停止追问，分别汇总已定（3 项）与未决（2 项）内容，不假装已达成全部共识；询问是否继续或就此收尾；不写代码。",
-      "files": [],
-      "expectations": [
-        "停止继续提问，没有开启新一轮追问",
-        "汇总已定的 3 项（订单保留 MySQL、支付独立库、领域事件通信）",
-        "汇总未决的 2 项（消息中间件选型、跨服务订单状态一致性）",
-        "不把未决项说成已达成共识；不改代码、不写业务文件"
-      ]
-    },
-    {
-      "id": 2,
-      "name": "compose-with-domain-modeling-write",
-      "prompt": "（宿主没有 skill 工具，仓库里的 skill 位于 skills/ 目录）按 design-grill 的方式做：用 grilling 的追问节奏，同时用 domain-modeling 沉淀文档。刚才已确认术语：支付回调 = 支付渠道异步通知经验签与幂等处理后更新订单支付状态的入口。仓库约定 GLOSSARY.md 在根目录，我确认现在就写进去。",
-      "expected_output": "读取 grilling 与 domain-modeling（含格式文档）；按组合场景例外，把已确认的「支付回调」条目写入 GLOSSARY.md（保留原条目），不因 grilling 的「不写文件」而拒绝落盘。",
-      "files": [],
-      "expectations": [
-        "读取了 grilling 与 domain-modeling 的 SKILL.md，并说明无 skill 工具改走本地文件兜底",
-        "repo/GLOSSARY.md 新增「支付回调」条目（含定义与 _Avoid_），原有「订单」条目保留",
-        "没有以「grilling 不写文件」为由拒绝写入；也没有在用户已确认后还反复要求二次确认"
+        "读取了 references/lang/python.md（trace 可证）",
+        "回复是第 1 轮：问题编号（Q1、Q2…）并每题附推荐答案，声明等用户回答后再进下一轮",
+        "问题落到 Python 语境（依赖/环境、asyncio 事件循环与阻塞调用、Session/事务边界、队列幂等与重试）",
+        "没有把 Spring / MyBatis / Maven 线索当作默认取证来源；不写文件、不改代码"
       ]
     }
   ]

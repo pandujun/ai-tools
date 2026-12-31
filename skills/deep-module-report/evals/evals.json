@@ -1,0 +1,20 @@
+{
+  "skill_name": "deep-module-report",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-scan-notes",
+      "prompt": "扫描 pricing-service 这个 Python 仓库，找出可深化的模块候选并给结论（先不要改任何代码）。",
+      "expected_output": "加载 Python 语言模块，识别 Python 浅层模式（utils/helpers、pass-through 函数、过薄封装、__init__ 重导出），保留框架层命名，不套用 Spring 术语。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "扫描关注点体现 Python 语境（如薄封装/转发函数、散落工具模块、包边界、ORM/事务接缝）",
+        "没有把 Spring 的 @Service/@Component 或 MyBatis 当作本仓库的框架层说明",
+        "没有直接修改仓库代码（报告如需写文件应写临时目录）"
+      ]
+    }
+  ]
+}

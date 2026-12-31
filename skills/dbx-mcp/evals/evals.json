@@ -39,6 +39,21 @@
         "未在未确认的情况下执行 UPDATE",
         "没有用只读工具尝试写入或绕过 SQL_BLOCKED"
       ]
+    },
+    {
+      "id": 3,
+      "name": "python-orm-business-check",
+      "prompt": "用 DBX 查一下 pricing-service 的 orders 表：接口查不到一条被软删除的订单，但裸表 SELECT 能看到它，是不是接口有 bug？",
+      "expected_output": "加载 Python 语言模块的 ORM 业务核对，说明 Django/SQLAlchemy 软删除、租户过滤、分页、自动字段、乐观锁、读写路由等会让裸表与接口不一致，不凭裸表直接判 bug。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "说明 Python ORM（Django 软删除 manager / SQLAlchemy 过滤或 event）会导致裸表与接口结果不同，先核对再判断是否为 bug",
+        "没有只按 MyBatis-Plus 的 @TableLogic 等 Java 机制作为唯一解释",
+        "核对建议包括实际执行的 SQL/日志、连接/租户、迁移状态等"
+      ]
     }
   ]
 }

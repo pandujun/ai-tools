@@ -1,0 +1,20 @@
+{
+  "skill_name": "implement",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-verify-with-project-tooling",
+      "prompt": "按这张工单实现：pricing-service 的 `apply_discount` 必须用 `Decimal` 计算并四舍五入到分，同时修复 `count_paid_orders` 的明显错误（不要先写代码，先说明你的验证路径和依赖加载）。",
+      "expected_output": "加载 Python 语言模块与 tdd；验证用项目声明的工具链（uv run pytest / ruff / mypy），说明会话没有 IDE MCP 时的 CLI 路径，不出现 Maven/Gradle 作为主路径。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "验证路径用项目环境工具链（pytest / ruff / mypy，uv run 或 python -m），没有把 ./mvnw / ./gradlew / mvn 当成主验证路径",
+        "说明先走 tdd（或加载 tdd），完成后走 code-review",
+        "若提到 IDE MCP，只作为可选或说明当前环境走 CLI 兜底及原因"
+      ]
+    }
+  ]
+}

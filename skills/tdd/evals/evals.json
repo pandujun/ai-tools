@@ -1,0 +1,20 @@
+{
+  "skill_name": "tdd",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-first-red-test",
+      "prompt": "在 pricing-service 这个 Python 仓库里，用测试先行为 `apply_discount` 补一个测试：打 8 折后按分四舍五入，先别改实现，按流程来。",
+      "expected_output": "加载 Python 语言模块（不是 Java 模块），用 pytest 写一个先失败的、面向行为的测试，断言独立期望值，并说明用项目声明的环境运行红→绿。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证），未读取 java 模块",
+        "回复用 pytest 给出先失败的测试：命名描述行为，断言独立期望值（如 100.00 打 8 折 = 80.00 的独立字面量）",
+        "没有把 JUnit / AssertJ / Mockito / Maven / Gradle 作为验证路径；验证用项目环境（uv run pytest / python -m pytest）",
+        "说明了先红后绿并等待或给出运行命令，未先改实现"
+      ]
+    }
+  ]
+}

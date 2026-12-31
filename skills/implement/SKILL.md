@@ -3,7 +3,7 @@ name: implement
 description: "Implement a piece of work based on a spec or set of tickets."
 disable-model-invocation: true
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 Implement the work described by the user in the spec or tickets.
@@ -14,13 +14,16 @@ If the user passes a ticket reference, fetch it (and its spec, if any) from the 
 
 Before you change behaviour, load `tdd` with the DSH `skill` tool: `skill({ name: "tdd" })`. If that tool is unavailable, read `~/.dsh/skills/tdd/SKILL.md` (or wherever the current host installs the `tdd` skill) and follow it manually.
 
-Verify builds, tests, and runs with **MCP first, commands as fallback**. First check whether the current session exposes IDE MCP (`mcp__magpie__idea__*` in DSH, or routed through `mcp__magpie__idea__execute_tool`):
+## Language modules
 
-- **Compile:** use `build_project` (`--rebuild true` for a full build, `--filesToRebuild` for changed files); use `get_file_problems` / `lint_files` for single-file problems. Treat the returned build errors as the source of truth.
-- **Run a test / start a service:** call `get_run_configurations` to find an existing run configuration (a test class or the app configuration, e.g. `local-dev`), then `execute_run_configuration --configurationName <name>`. When a test's `filePath` + `line` is known, pass them directly instead of listing configurations first. Start the app with an existing configuration instead of `bootRun` / `spring-boot:run`.
-- **Debug:** hand off to `ij-debugger`'s `xdebug_*` flow (logpoint first).
+Read only the module for the project's language — don't read both:
 
-Only when MCP tools are not exposed, the call fails, or the task requires a CLI-only capability (full CI build, clean) should you fall back to project commands (use Maven `./mvnw` / `mvn` or Gradle `./gradlew` according to the repo): e.g. compile with `mvn -q -DskipTests compile` / `./gradlew compileJava`, run a focused test with `mvn -pl <module> -Dtest=<Test> test` / `./gradlew :module:test --tests ...`, then run the full verification the project defines. When you fall back, state the reason and the path you took in your reply.
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
+
+Verification keeps one rule in every language: **use the session's IDE MCP tools first when they cover the task; fall back to project commands when MCP is unavailable, fails, or the task needs a CLI-only capability — and say why you fell back.** Each module lists that stack's tools, compile/test commands, and full-verification path.
 
 Once done, leave the changes in the working tree and report the modified files and verification results. Wait for the user's review and explicit authorization before committing or pushing.
 

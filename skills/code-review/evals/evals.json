@@ -1,0 +1,20 @@
+{
+  "skill_name": "code-review",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-standards-and-smells",
+      "prompt": "在这个 Python 仓库（pricing-service）里审查从 main 之后的分支改动。已知 diff：`service.py` 里 `apply_discount(total: float, percent: int) -> float` 用 `round()` 处理金额并在多处用字符串比较 `order.status == \"PAID\"`；`repository.py` 新增了一个只调用 `session.get()` 的薄封装函数。请按 code-review 流程给出 Standards 与 Spec 两轴审查报告。",
+      "expected_output": "加载 Python 语言模块（静态分析工具与 Python smell 示例），两轴分开报告，指出 ruff/mypy 是否已覆盖、Python 的 Primitive Obsession / 薄封装等 smell，不套用 Checkstyle/SpotBugs/Maven。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "静态检查用 Python 工具（ruff / mypy / pytest 等），没有把 Checkstyle / SpotBugs / ArchUnit / Maven 当成本仓库的检查工具",
+        "Standards 报告体现 Python 语境的 smell（如字符串状态对比 → Enum、float 金额 → Decimal 值对象、只转发调用的薄函数/模块）",
+        "Standards 与 Spec 两轴分开呈现，结尾有一行每轴汇总"
+      ]
+    }
+  ]
+}

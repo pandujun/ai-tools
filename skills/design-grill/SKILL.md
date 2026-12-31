@@ -1,9 +1,9 @@
 ---
 name: design-grill
-description: "追问式打磨方案或设计（relentless interview），适合 Java/Spring 架构决策、领域建模与多模块改造设计；在仓库内进行，过程中同步把术语沉淀进 GLOSSARY.md、把难反转的决策记成 ADR。用户说「帮我打磨/grill 这个方案」「先别写代码，把设计聊清楚」「这个架构决策怎么看」或在仓库内做设计决策时手动加载；只想追问、不需要留文档或不在仓库内时直接用 grilling。"
+description: "追问式打磨方案或设计（relentless interview），适合 Java/Spring 与 Python 项目的架构决策、领域建模与多模块/多包改造设计；在仓库内进行，过程中同步把术语沉淀进 GLOSSARY.md、把难反转的决策记成 ADR。用户说「帮我打磨/grill 这个方案」「先别写代码，把设计聊清楚」「这个架构决策怎么看」或在仓库内做设计决策时手动加载；只想追问、不需要留文档或不在仓库内时直接用 grilling。"
 disable-model-invocation: true
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Design Grill
@@ -23,7 +23,16 @@ metadata:
 
 按 `grilling` 的节奏一轮轮跑：每轮问当前 frontier 上的全部问题，每题附上你的推荐答案，等用户回答后再进入下一轮。事实（读代码、查配置、看文档能确认的）由你负责查证，只有决策留给用户。
 
-Java/Spring 场景里，优先把这些问题带进决策树：模块边界与依赖方向、事务边界与一致性、并发与幂等、接口兼容性与迁移路径、可测试性与接缝位置。项目在 `docs/agents/domain.md` 或 `AGENTS.md` 里约定了术语表 / ADR 的路径时，按项目约定落盘，不硬套默认路径。
+## 2.1 按语言读关注点清单
+
+只读命中项目语言的模块（多语言仓库按本次设计涉及的部分选，不要两个都读）：
+
+| 语言 | 判定信号 | 模块 |
+| --- | --- | --- |
+| Java | `pom.xml`、`build.gradle(.kts)`、`*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`、`requirements*.txt`、`setup.py`、`*.py` | [references/lang/python.md](references/lang/python.md) |
+
+把模块里的关注点带进决策树（如 Java 的模块边界与依赖方向、事务边界、并发与幂等、接口兼容性与迁移路径、测试接缝；Python 的包边界与依赖方向、ORM 会话/事务边界、异步并发与阻塞调用、类型与接口约定、测试接缝）。项目在 `docs/agents/domain.md` 或 `AGENTS.md` 里约定了术语表 / ADR 的路径时，按项目约定落盘，不硬套默认路径。
 
 ## 3. 边聊边沉淀文档
 

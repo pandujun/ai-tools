@@ -2,7 +2,7 @@
 name: tdd
 description: Test-driven development with a red → green loop; refactoring is handled separately in review. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Test-Driven Development
@@ -15,19 +15,16 @@ When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and
 
 Tests verify behavior through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification: "user can checkout with valid cart" tells you exactly what capability exists, and it survives refactors because it doesn't care about internal structure.
 
-For Java projects, use the project's existing versions and dependencies as the source of truth. A common stack is JUnit 5 with AssertJ assertions and Mockito at external boundaries. Spring Boot Test provides `@WebMvcTest` for web slices, `@SpringBootTest` for cross-layer integration, and `@MybatisTest`/a MyBatis test slice when the corresponding starter and version provide one. Use Testcontainers or a real database for Mapper/XML SQL and persistence contracts, not H2 as a MySQL substitute.
+## Language modules
 
-See [tests.md](tests.md) for Java examples, stack details, and the verification path (MCP first, commands as fallback), and [mocking.md](mocking.md) for mocking guidelines.
+Read only the module for the project's language — don't read both:
 
-## Verifying the loop: MCP first, commands as fallback
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
 
-When running the red/green loop in a Java project, prefer IDE MCP over shell commands. In DSH the tools are exposed as `mcp__magpie__idea__*` (or routed through `mcp__magpie__idea__execute_tool`):
-
-- Compile with `build_project` (`--rebuild true` for a full build, `--filesToRebuild` for changed files); check single files with `get_file_problems` / `lint_files`.
-- Run a test or an app through `get_run_configurations` → `execute_run_configuration --configurationName <name>`; when the test's `filePath` + `line` is known, call `execute_run_configuration` with those directly. Start services with an existing run configuration instead of `bootRun` / `spring-boot:run`.
-- Debug runtime state through `ij-debugger` (`xdebug_*`, logpoint first).
-
-Fall back to `./mvnw` / `mvn` or `./gradlew` only when MCP tools are not exposed, the call fails, or the task needs a CLI-only capability (CI build, clean, specific profile/flags). Say which path was used and why it fell back.
+Each module carries that stack's test libraries, good/bad test examples, persistence-contract rules, and the red/green verification path. The rules in this file do not change per language, and [mocking.md](mocking.md) holds the language-neutral boundary-mocking rules.
 
 ## Seams: where tests go
 
@@ -41,8 +38,8 @@ When the shape of that interface is itself in question (how deep the module is, 
 
 ## Anti-patterns
 
-- **Implementation-coupled**: mocks internal collaborators, tests private methods, or uses a database query instead of the public result to verify Service behavior. The tell: the test breaks when you refactor but behavior hasn't changed. Persistence contracts are the exception: Mapper/XML SQL and logical-delete, tenant, optimistic-lock, and unique-constraint rules may assert database state on Testcontainers/real databases; don't use those queries to replace Service behavior tests.
-- **Tautological**: the assertion recomputes the expected value the way the code does (`assertThat(add(a, b)).isEqualTo(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code. Expected values must come from an independent source of truth: a known-good literal, a worked example, the spec.
+- **Implementation-coupled**: mocks internal collaborators, tests private methods, or uses a database query instead of the public result to verify service behavior. The tell: the test breaks when you refactor but behavior hasn't changed. Persistence contracts are the exception: SQL/ORM queries and logical-delete, tenant, optimistic-lock, and unique-constraint rules may assert database state on a real database; don't use those queries to replace service behavior tests. The language module lists the stack's tooling for each.
+- **Tautological**: the assertion recomputes the expected value the way the code does (re-running the same reduction to build the expected total, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code. Expected values must come from an independent source of truth: a known-good literal, a worked example, the spec.
 - **Mock drift**: a boundary mock returns, raises or writes something the real dependency never would, so the test passes against behaviour that doesn't exist. Take the mock's behaviour from an independent source of truth too: a recorded response, the dependency's docs or types, a contract test.
 - **Horizontal slicing**: writing all tests first, then all implementation. Bulk tests verify _imagined_ behavior: you test the _shape_ of things rather than user-facing behavior, the tests go insensitive to real changes, and you commit to test structure before understanding the implementation. Work in **vertical slices** instead: one test → one implementation → repeat, each test a **tracer bullet** that responds to what the last cycle taught you.
 

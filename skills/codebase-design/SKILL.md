@@ -2,7 +2,7 @@
 name: codebase-design
 description: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Codebase Design
@@ -13,7 +13,7 @@ Design **deep modules**: a lot of behaviour behind a small interface, placed at 
 
 Use these terms exactly when discussing module design: don't substitute "component," "service," "API," or "boundary." Consistent language is the whole point.
 
-These terms measure the depth of a module's interface, not the names of framework layers. Spring's `@Service`, `@Component`, and `@Repository` are framework-layer names, not a synonym for shallow module and not an antonym of deep module; deep-module vocabulary does not forbid framework-layer naming, it only measures interface depth. A `@Service` class can be deep or shallow: judge it by its interface, not its annotation. The _Avoid_ notes below govern design vocabulary and never ban framework annotations or Java identifiers.
+These terms measure the depth of a module's interface, not the names of framework layers. Framework names (`@Service`, Django views, etc.) are layer names, not a synonym for shallow module and not an antonym of deep module; deep-module vocabulary does not forbid framework naming, it only measures interface depth. A framework component can be deep or shallow: judge it by its interface, not its annotation or location. The _Avoid_ notes below govern design vocabulary and never ban framework names or language identifiers. Framework-specific notes live in the language modules.
 
 **Module**: anything with an interface and an implementation. Deliberately scale-agnostic: a function, class, package, or tier-spanning slice. _Avoid as a design synonym_: unit, component, service.
 
@@ -30,6 +30,17 @@ These terms measure the depth of a module's interface, not the names of framewor
 **Leverage**: what callers get from depth. More capability per unit of interface they learn. One implementation pays back across N call sites and M tests.
 
 **Locality**: what maintainers get from depth. Change, bugs, knowledge, and verification concentrate in one place rather than spreading across callers. Fix once, fixed everywhere.
+
+## Language modules
+
+Read only the module for the project's language before proposing a design — don't read both:
+
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
+
+Each module covers that stack's framework-layer notes (interfaces/proxies, ORM, packaging) and concrete testability idioms. The vocabulary and principles below are language-neutral.
 
 ## Deep vs shallow
 
@@ -68,79 +79,30 @@ When designing an interface, ask:
 - **The interface is the test surface.** Callers and tests cross the same seam. If you want to test *past* the interface, the module is probably the wrong shape.
 - **One adapter means a hypothetical seam. Two adapters means a real one.** Don't introduce a seam unless something actually varies across it.
 
-## Java / Spring notes
-
-- **Interface + implementation is packaging, not depth by itself.** An `IXxxService`/`XxxServiceImpl` pair (or a class implementing an interface directly) is a deep module only when callers cross a small interface and the behaviour lives behind it. Mirroring every implementation method one-to-one in an interface adds ceremony without depth. Depend on the interface at an actual seam; when no variation crosses it, a concrete class is fine.
-
-  ```java
-  public interface IPricingService {
-      Money quote(Order order);
-  }
-
-  @Service
-  class PricingServiceImpl implements IPricingService {
-      @Override
-      public Money quote(Order order) {
-          // Discounts, tax, and rounding stay behind the interface.
-          return calculatePrice(order);
-      }
-  }
-  ```
-
-- **MyBatis Mapper is a real seam with no implementation class.** MyBatis backs the Mapper interface with a dynamic proxy that dispatches to XML/SQL or annotations. There is no hand-written `XxxMapperImpl`, yet SQL, result mapping, and dialect details are implementation hidden behind the interface. Absence of an `Impl` class does not make it shallow: test at the Mapper interface against a real database (for example, Testcontainers).
-
-  ```java
-  @Mapper
-  public interface OrderMapper {
-      Order selectById(long id); // backed by dynamic proxy + XML/SQL
-  }
-  ```
-
-- **Spring AOP advice only runs when the call enters through the proxy.** `@Transactional` and other proxy-based advice apply on calls that enter the bean through its Spring proxy. A self-invocation such as `this.saveOrder(...)` never crosses the proxy, so `@Transactional` on that method silently does not start a transaction; private methods behave the same way. Call the proxied bean through its Spring proxy (inject the bean, or its interface where a JDK proxy is used), or move the transaction boundary to the public entry method. The proxy entry is the seam; an internal `this` call is not.
-
-  ```java
-  @Service
-  class OrderService {
-      public void placeOrder(Order order) {
-          this.saveOrder(order); // bypasses the proxy: @Transactional is ignored
-      }
-
-      @Transactional
-      public void saveOrder(Order order) { /* ... */ }
-  }
-  ```
-
 ## Designing for testability
 
 Good interfaces make testing natural:
 
 1. **Accept dependencies, don't create them.**
 
-   ```java
-   // Testable
-   Receipt processOrder(Order order, PaymentGateway gateway) {
-       return gateway.charge(order);
-   }
-
-   // Hard to test
-   Receipt processOrder(Order order) {
-       PaymentGateway gateway = new StripeGateway();
-       return gateway.charge(order);
-   }
    ```
+   // Testable: dependency arrives as a parameter
+   processOrder(order, gateway) { return gateway.charge(order) }
+
+   // Hard to test: dependency constructed inside
+   processOrder(order) { gateway = new StripeGateway(); return gateway.charge(order) }
+   ```
+
+   Java/Python idioms for constructor or function injection are in the language module.
 
 2. **Return results, don't produce side effects.**
 
-   ```java
-   // Testable
-   Discount calculateDiscount(Cart cart) {
-       return new Discount(cart.total().multiply(0.1));
-   }
+   ```
+   // Testable: returns the result
+   calculateDiscount(cart) { return discount_of(cart.total) }
 
-   // Hard to test
-   void applyDiscount(Cart cart) {
-       cart.setTotal(cart.total().subtract(calculateDiscount(cart).amount()));
-   }
+   // Hard to test: mutates the caller's state in place
+   applyDiscount(cart) { cart.total = cart.total - calculateDiscount(cart).amount }
    ```
 
 3. **Small surface area.** Fewer methods = fewer tests needed. Fewer params = simpler test setup.

@@ -1,9 +1,9 @@
 ---
 name: route-flow
-description: Route Flow — choose which skill or flow fits your situation in DSH + Java development. A router over the skills installed from this repo; items marked 「若仓库有对应 skill」 are not installed here and list their fallback.
+description: Route Flow — choose which skill or flow fits your situation in DSH development (Java/Spring and Python repos). A router over the skills installed from this repo; items marked 「若仓库有对应 skill」 are not installed here and list their fallback.
 disable-model-invocation: true
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Route Flow
@@ -14,26 +14,25 @@ Before stating what a skill does or recommending a step be skipped, read that sk
 
 A **flow** is a path through the skills. Most paths run along one **main flow**, and three **on-ramps** merge onto it. Everything else is standalone, or a vocabulary layer that runs underneath.
 
-## DSH + Java notes
+## DSH notes
 
-This router is written for DSH + Java development (Spring Boot, Maven/Gradle, multi-module services), but the flow applies to any repo.
+This router is written for DSH development in Java/Spring Boot and Python repos, but the flow applies to any repo; the per-language routing table and verification path are in the language module.
 
 - **Loading skills**: in DSH, load other skills with the `skill` tool by name (for example `skill` with `tdd`); don't use slash-command invocation. If the host has no `skill` tool, tell the user which skill to load, or point them at its `SKILL.md` (DSH installs skills under `~/.dsh/skills/<name>/SKILL.md`).
 - **Context operations**: DSH 下用新建会话 / 压缩 / 交接摘要；无则向用户说明，如宿主支持则用宿主命令。There are no clear, compact, or handoff slash commands to assume.
-- **验证（构建 / 测试 / 运行 / 调试）**: 统一 **MCP 优先，命令兜底**。先看会话是否暴露 IDE MCP（DSH 中为 `mcp__magpie__idea__*`，或 `mcp__magpie__idea__execute_tool` 路由）：编译用 `build_project`、单文件检查用 `get_file_problems` / `lint_files`、跑测试或启动服务用 `get_run_configurations` → `execute_run_configuration`、运行时调试用 `ij-debugger` 的 `xdebug_*`。只有 MCP 未暴露、调用失败或需要命令行专属能力（CI 全量构建、clean 等）时才回退到 `./mvnw` / `./gradlew` / `mvn` / `gradle`，并说明降级原因。
+- **验证（构建 / 测试 / 运行 / 调试）**: 统一 **MCP 优先，命令兜底**。会话暴露 IDE MCP 时先用（编译 `build_project`、单文件检查 `get_file_problems` / `lint_files`、跑测试或启动服务 `get_run_configurations` → `execute_run_configuration`、运行时调试 `ij-debugger` 的 `xdebug_*`）；MCP 未暴露、调用失败或需要命令行专属能力时回退到项目命令并说明降级原因。各语言的具体工具与命令见语言模块。
 - **Missing skills**: 若仓库有对应 skill 则加载，否则向用户说明缺失并建议替代。Check the repo's `skills/` directory and the host's available skills before saying a skill is missing.
-- **Java routing**:
 
-  | Situation | Route |
-  | --- | --- |
-  | New feature or behaviour change in a Spring Boot / multi-module Maven or Gradle repo | `design-grill` → `to-spec` → `to-tickets` → `implement` (driving `tdd` and `code-review`) |
-  | Build, test, start service, or runtime debugging in a Java repo | **IDE MCP first**: `build_project` / `get_file_problems` / `get_run_configurations` → `execute_run_configuration`, and `xdebug_*` via `ij-debugger`; fall back to `./mvnw` / `./gradlew` / `mvn` / `gradle` only when MCP tools are unavailable, fail, or a CLI-only feature is required |
-  | Hard bug, flaky test, performance regression, or a branch that resists a first glance | `diagnosing-bugs`; add `ij-debugger` when you need JVM breakpoints, logpoints, stepping, or runtime values |
-  | Database, SQL, schema, or DBX MCP investigation | `dbx-mcp` when DBX MCP tools are available |
-  | Refactor / architecture deepening | `deep-module-report` → `codebase-design` → `tdd` / `code-review` |
-  | Domain terms, glossary, or ADR | `domain-modeling` |
-  | Large, foggy effort spanning several sessions | `wayfinder` if available; otherwise `design-grill` → `to-spec` → `to-tickets` in smaller slices |
-  | Retrospective or repeated mistakes | `retro` for the session; `lesson-capture` for the project's mistake ledger |
+## Language modules
+
+Read only the module for the project's language — don't read both:
+
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
+
+Each module carries the routing table for that stack (build/test/run/debug, verification fallback, runtime debugging, relevant skills). The flow below is language-neutral.
 
 ## The main flow: idea → ship
 
@@ -70,7 +69,7 @@ A starting situation that generates work, then merges onto the main flow.
 
   Triage is only for issues **you didn't create**: bug reports, incoming feature requests, anything that arrives raw. Tickets that `to-tickets` produced are already agent-ready, so **don't triage them**.
 
-- **Something's broken** → **`diagnosing-bugs`** (load with the `skill` tool). For the hard ones: the bug that resists a first glance, the intermittent flake, the regression that crept in between two known-good states. It refuses to theorise until it has a **tight feedback loop** (one command that already goes red on *this* bug), then fixes with a regression test. Once the fix is in, run **`retro`** in the same session to ask what would have prevented the bug; where the real finding is that there's no good seam to lock it down, that's a job for **`deep-module-report`**. For JVM runtime evidence, load **`ij-debugger`** alongside it.
+- **Something's broken** → **`diagnosing-bugs`** (load with the `skill` tool). For the hard ones: the bug that resists a first glance, the intermittent flake, the regression that crept in between two known-good states. It refuses to theorise until it has a **tight feedback loop** (one command that already goes red on *this* bug), then fixes with a regression test. Once the fix is in, run **`retro`** in the same session to ask what would have prevented the bug; where the real finding is that there's no good seam to lock it down, that's a job for **`deep-module-report`**. For JVM runtime evidence (Java projects), load **`ij-debugger`** alongside it; Python runtime evidence uses the debuggers/profilers listed in the language module.
 
 - **A huge, foggy effort: a greenfield project or a huge feature build, too big for one session** → **`wayfinder`** (若仓库有对应 skill 则加载，否则向用户说明缺失并建议替代：`design-grill` → `to-spec` → `to-tickets`，拆成更小的切片), the most cognitively demanding flow here. When the way from here to the destination isn't visible yet, it charts a **shared map** of **decision tickets** on the issue tracker and resolves them one at a time, producing **decisions, not deliverables**, until the fog is pushed back and the way is clear. Where **`design-grill`** sharpens an idea you can hold in one session, wayfinder is for the idea you can't, and it's slower and denser, so save it for exactly that, never a well-scoped feature.
 

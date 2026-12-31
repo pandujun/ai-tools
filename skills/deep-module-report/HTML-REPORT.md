@@ -141,7 +141,7 @@ Plain English, concise, but the architectural nouns and verbs come straight from
 
 **Use exactly:** module, interface, implementation, depth, deep, shallow, seam, adapter, leverage, locality.
 
-**Never substitute in architectural prose:** component, service, unit (for module) · API, signature (for interface) · boundary (for seam) · layer, wrapper (for module, when you mean module). Java framework layer names (`@Service`, `@Component`, `@Repository`, `@Controller`) are Spring stereotypes, not architecture prose: keep them when naming real classes, and don't rename them just to satisfy this list.
+**Never substitute in architectural prose:** component, service, unit (for module) · API, signature (for interface) · boundary (for seam) · layer, wrapper (for module, when you mean module). Framework layer names (e.g. Java's `@Service`, `@Component`, `@Repository`, `@Controller` or Django views/serializers) are stereotypes, not architecture prose: keep them when naming real classes, and don't rename them just to satisfy this list; see the language module.
 
 **Phrasings that fit the style:**
 

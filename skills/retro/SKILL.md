@@ -3,12 +3,21 @@ name: retro
 description: "Conduct a retrospective on a coding session when the user explicitly requests one."
 disable-model-invocation: true
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 The user has asked for a **retrospective**. You are suggesting improvements to the coding agent's **environment** to improve future runs.
 
 `disable-model-invocation: true` marks this as a user-invoked skill in hosts that support the field. If DSH does not support it, follow this skill's `description` and manual-trigger convention: run it only when the user explicitly requests a retrospective, never automatically.
+
+## Language modules
+
+Read only the module for the project's language — don't read both:
+
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
 
 ## Steps
 
@@ -19,7 +28,7 @@ The user has asked for a **retrospective**. You are suggesting improvements to t
 3. Look for candidates for improvement in these categories.
 
 - **Navigation**: how easy was it for the agent to find the right files? Are there hidden dependencies between files? Would a **navigation pointer** make it easier? _Use when_ the session took a long time to find a piece of information.
-- **Automated checks**: are there automated checks that could catch errors the agent made? Inspect the repo's own checks and wiring first: `pom.xml` or `build.gradle(.kts)`, the Maven/Gradle Wrapper (`mvnw`/`gradlew`), and CI definitions (`.github/workflows`, `.gitlab-ci.yml`, `Jenkinsfile`). Look for Surefire/Failsafe tests, Checkstyle, SpotBugs, Error Prone, ArchUnit, JaCoCo coverage, and any other lint, typecheck, or test task. A check that already exists but sits unwired or silently broken is the finding, not a reason to reinvent it. Guardrails include Java build and CI gates: do not treat the absence of a local commit hook as a defect by itself. Report a missing guardrail only when relevant failures have no effective automated gate. _Use when_ the agent made a mistake an automated check could have caught, or the repo has no effective guardrail at all.
+- **Automated checks**: are there automated checks that could catch errors the agent made? Inspect the repo's own checks and wiring first — the language manifest, the wrapper/lock files, and CI definitions (`.github/workflows`, `.gitlab-ci.yml`, `Jenkinsfile`). The language module lists what to look for (tests, lint, typecheck, coverage, build gates). A check that already exists but sits unwired or silently broken is the finding, not a reason to reinvent it. Do not treat the absence of a local commit hook as a defect by itself. Report a missing guardrail only when relevant failures have no effective automated gate. _Use when_ the agent made a mistake an automated check could have caught, or the repo has no effective guardrail at all.
 - **Coding standards**: should the reviewer (an independent review subagent when the host supports one, otherwise the single agent's self-review pass) be given a new rule to enforce? Should an existing rule be removed or clarified? Classify the violation first: a **mechanical** one (a fixed syntactic pattern, a banned API, an import shape, a file-location rule) gets a deterministic check, full stop: a custom rule in the repo's own linter or build toolchain, a new CI gate, or a commit hook, whichever the repo's language and existing guardrail make cheapest. Default to building the check over writing the rule. Reserve `CODING_STANDARDS.md` for genuine **judgement calls** (cross-file consistency, "matches the surrounding style," anything no guardrail could ever substitute for). _Use when_ review failed to catch a mistake.
 - **Global AGENTS.md**: are there any steering instructions that should be moved to coding standards (or automated checks) instead? _Use when_ the AGENTS.md file is particularly large - in the repo OR the user's global scope.
 - **Tool economy**: did the agent make expensive tool calls that could be streamlined? Is there any custom tooling (CLI's, MCP's) that is particularly token-inefficient? _Use when_ the agent made an expensive tool call.

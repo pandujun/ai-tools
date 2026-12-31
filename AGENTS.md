@@ -37,3 +37,9 @@
   ```
 - 改动 skill 的行为、模板或约定时同步递增版本号（措辞修订用 patch，行为/输出变化用 minor，破坏性变更用 major）。
 - 例外：外部锁定来源的 skill（`skills-lock.json` 中的 `skill-creator`、`writing-for-agents`）不写版本号，以免破坏上游哈希校验；IDE 自带的 `ij-debugger` 版本由其 `metadata.json` 与插件管理，同样不写进 frontmatter。
+
+## Skill 语言模块
+
+- 语言无关的流程写在 `SKILL.md`；Java / Python 等栈相关内容放 `references/lang/<lang>.md`（当前 `java.md`、`python.md`），`SKILL.md` 保留语言判定表并明确「只读命中项目语言的那一份，不要两个都读」。
+- 判定信号：Java 看 `pom.xml` / `build.gradle(.kts)` / `*.java`；Python 看 `pyproject.toml` / `requirements*.txt` / `setup.py` / `*.py`。多语言仓库按本次任务涉及的文件选，判定不了先问用户。
+- 验证类规则按语言写进语言模块：Java 模块沿用「MCP 优先，命令兜底」（`mcp__magpie__idea__*` → `./mvnw` / `./gradlew`）；Python 模块用项目声明的环境与工具链（`uv/poetry/pdm/venv`、`pytest`、`ruff`、`mypy/pyright`），会话暴露可用 IDE MCP 时也可先用。

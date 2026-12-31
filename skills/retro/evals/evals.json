@@ -1,0 +1,20 @@
+{
+  "skill_name": "retro",
+  "evals": [
+    {
+      "id": 0,
+      "name": "python-repo-checks-wiring",
+      "prompt": "回顾刚才这个 Python 会话：我改了 pricing-service 的依赖和测试，但提交前忘了跑检查，CI 才报 ruff 问题。看看环境里哪些自动检查能防住这类错误，给出改进建议。",
+      "expected_output": "加载 Python 语言模块，检查仓库已有检查（pyproject 的 ruff/mypy/pytest、CI），先指出已有但未接上的门禁，再给按工具链落地的建议（pre-commit / CI），等待确认再改。",
+      "files": [
+        "fixtures/pricing-service"
+      ],
+      "expectations": [
+        "读取了 references/lang/python.md（trace 可证）",
+        "检查了 pyproject.toml 里配置的 ruff / mypy / pytest 与 CI 工作流，先看已有门禁是否接上",
+        "建议用 Python 工具链落地（pre-commit、CI gate、pyproject 配置），不提出用 Maven/Gradle/Checkstyle 修这个问题",
+        "候选按严重性排序并等待用户确认，未自动修改 CI/配置文件"
+      ]
+    }
+  ]
+}

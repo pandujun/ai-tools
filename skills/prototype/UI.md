@@ -50,7 +50,7 @@ This works whether the user is here to push back or not.
 Draft each variant. Hold each one to:
 
 - The page's purpose and the data it has access to.
-- The project's component library / styling system (TailwindCSS, shadcn, MUI, plain CSS, whatever), adapted to the preferences and project stack. For a Java backend UI, use the project's server-rendered template/static frontend stack; if none exists, a minimal Spring Boot app may serve the variants instead of importing a frontend framework. Keep the same `?variant=` contract and switcher behaviour.
+- The project's component library / styling system (TailwindCSS, shadcn, MUI, plain CSS, whatever), adapted to the preferences and project stack. For a backend-rendered UI, use the project's server-rendered template/static frontend stack; if none exists, a minimal app in the project's language (see the language module linked from [SKILL.md](SKILL.md)) may serve the variants instead of importing a frontend framework. Keep the same `?variant=` contract and switcher behaviour.
 - A clear exported component name, e.g. `VariantA`, `VariantB`, `VariantC`.
 
 Variants must be **structurally different**: different layout, different information hierarchy, different primary affordance, not just different colours. Three slightly-tweaked card grids isn't a UI prototype, it's wallpaper. If two drafts come out too similar, redo one with explicit "do not use a card grid" guidance.
@@ -76,7 +76,7 @@ For sub-shape A (existing page): keep all the existing data fetching above the s
 
 For sub-shape B (new page): the throwaway route under `/prototype/<name>` mounts the same switcher.
 
-The TSX above is pseudo-code, not a stack mandate. In a React/Vue/Svelte/etc. project, use its existing router and component mechanism. In a Java/Spring-rendered UI, select the variant from the query parameter in the existing controller/template (or minimal Spring Boot prototype), render only that variant's subtree, and reuse the same switcher markup/behaviour.
+The TSX above is pseudo-code, not a stack mandate. In a React/Vue/Svelte/etc. project, use its existing router and component mechanism. In a backend-rendered UI (Java/Spring or Python/Django/Flask/FastAPI templates — see the language module), select the variant from the query parameter in the existing controller/template (or a minimal backend prototype), render only that variant's subtree, and reuse the same switcher markup/behaviour.
 
 ### 4. Build the floating switcher
 
@@ -97,7 +97,7 @@ Put the switcher in a single shared component so both sub-shapes can reuse it. L
 
 ### 5. Run it and hand it over
 
-Choose the runner for the project's stack, not a generic default. Frontend projects use their existing package manager/task runner, e.g. `pnpm <name>`, `python <path>`, or `bun <path>` as applicable. Java backends can use a minimal Spring Boot app with Maven `spring-boot:run` or Gradle `bootRun`, or an IDEA run configuration when the host supports it. Prefer an existing wrapper/run configuration and report the exact command or configuration.
+Choose the runner for the project's stack, not a generic default. Frontend projects use their existing package manager/task runner, e.g. `pnpm <name>`, `python <path>`, or `bun <path>` as applicable. Backend-rendered UIs use the smallest app in the project's language (Java/Spring Boot or Python — see the language module) or an existing run configuration when the host supports it. Prefer an existing wrapper/run configuration and report the exact command or configuration.
 
 Surface how to start it and the URL (plus the `?variant=` keys). The user will flip through whenever they get to it. The interesting feedback is usually **"I want the header from B with the sidebar from C"**, which is the actual design they want.
 

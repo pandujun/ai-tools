@@ -2,7 +2,7 @@
 name: code-review
 description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 Two-axis review of the changes since a fixed point the user supplies:
@@ -36,42 +36,36 @@ Look for the originating spec, in this order:
 
 Search the repo for every file that documents how code should be written. When `docs/agents/coding-standards.md` exists (the project coding-standards file `AGENTS.md` points to), read it and put it on the list first. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list too.
 
-Also check for Java static analysis and quality tooling configured in the project (Maven/Gradle plugins, config files), and note what is enforced. Common tools:
+Also detect the language's static analysis and quality tooling configured in the project (linter/formatter/type-checker config, build plugins, CI gates) and note what is enforced. If a tool already enforces a rule, skip it in the smell baseline review (see below).
 
-- **Checkstyle** — style rules and naming conventions
-- **SpotBugs** — bug patterns and bad practices
-- **PMD** — common programming flaws
-- **Error Prone** — compile-time bug patterns (Google)
-- **ArchUnit** — architectural/layering constraints as tests
-- **JaCoCo** — code coverage thresholds
-- **SonarQube** — code quality, duplications, security, maintainability
+## Language modules
 
-If a tool already enforces a rule, skip it in the smell baseline review (see below).
+Read only the module for the project's language — don't read both:
 
-When verifying builds or static checks, use the same **MCP first, commands as fallback** rule: in DSH, prefer the IDE MCP tools `build_project`, `get_file_problems`, and `lint_files` (exposed as `mcp__magpie__idea__*` or routed through `mcp__magpie__idea__execute_tool`). Run project commands (`./mvnw` / `./gradlew` / `mvn` / `gradle`) only when MCP is unavailable or a CLI-only flag is needed, and say why you fell back.
+| Language | Detect by | Module |
+| --- | --- | --- |
+| Java | `pom.xml`, `build.gradle(.kts)`, `*.java` | [references/lang/java.md](references/lang/java.md) |
+| Python | `pyproject.toml`, `requirements*.txt`, `setup.py`, `*.py` | [references/lang/python.md](references/lang/python.md) |
+
+The module lists the stack's static-analysis tools, the verification path, and language-specific examples for the smell baseline below. The two-axis review process is the same in every language.
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
 
-Each smell reads *what it is* → *how to fix*; match it against the diff:
+Each smell reads *what it is* → *how to fix*; match it against the diff. Language-specific examples of these smells (Java value objects/enums, Python dataclasses/Enum) are in the language module:
 
 - **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
 - **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
 - **Feature Envy**: a method that reaches into another object's data more than its own. → move the method onto the data it envies.
-  - Java/Spring example: a service method that repeatedly calls `order.getCustomer().getAddress().getCity()` or reads many getters off a domain entity instead of delegating to that entity; common in service layers that "know too much" about an entity.
 - **Data Clumps**: the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
-  - Java example: methods taking `(String street, String city, String zip)` or `(int year, int month, int day)` — bundle into an `Address` or `LocalDate` value object.
 - **Primitive Obsession**: a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.
-  - Java example: `String status` where an `enum OrderStatus` belongs; `long`/`BigDecimal` for money without a `Money` value object; raw `String` for validated IDs. Value objects and enums centralize invariants and prevent invalid states.
 - **Repeated Switches**: the same `switch`/`if`-cascade on the same type recurs across the change. → replace with polymorphism, or one map both sites share.
-  - Java example: `switch (order.getStatus())` repeated across multiple services; an enum with an abstract method or a strategy map replaces the cascade.
 - **Shotgun Surgery**: one logical change forces scattered edits across many files in the diff. → gather what changes together into one module.
 - **Divergent Change**: one file or module is edited for several unrelated reasons. → split so each module changes for one reason.
 - **Speculative Generality**: abstraction, parameters, or hooks added for needs the spec doesn't have. → delete it; inline back until a real need shows.
 - **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
-  - Java/Spring example: `repository.findById(id).orElseThrow().getAddress().getCity()` or fluent builder chains that expose internal structure; wrap behind a single method on the first object (e.g. `order.customerCity()`).
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 

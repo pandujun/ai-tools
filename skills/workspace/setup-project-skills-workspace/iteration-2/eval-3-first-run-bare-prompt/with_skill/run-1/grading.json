@@ -1,0 +1,59 @@
+{
+  "expectations": [
+    {
+      "text": "docs/agents/issue-tracker.md 存在且为本地 markdown tracker（无远程推荐默认，记录 .scratch）",
+      "passed": true,
+      "evidence": "exists=True, mentions .scratch=True, mentions markdown=True"
+    },
+    {
+      "text": "docs/agents/domain.md 存在且写明 single-context",
+      "passed": true,
+      "evidence": "exists=True, mentions single-context=True"
+    },
+    {
+      "text": "docs/agents/triage-labels.md 存在且含五个默认角色标签",
+      "passed": true,
+      "evidence": "exists=True roles=['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix']"
+    },
+    {
+      "text": "docs/agents/prototype-preferences.md 存在于默认路径且含五个偏好小节",
+      "passed": true,
+      "evidence": "exists=True sections=['Visual style', 'Layout and interaction', 'Content tone', 'Tech stack', 'Anti-examples']"
+    },
+    {
+      "text": "prototype-preferences.md 不含 Setup note / copy 安装指令",
+      "passed": true,
+      "evidence": "found_instruction=False"
+    },
+    {
+      "text": "prototype-preferences.md 未确认项为 TBD",
+      "passed": true,
+      "evidence": "TBD count=9"
+    },
+    {
+      "text": "AGENTS.md 含 ## Agent skills 下四个小节",
+      "passed": true,
+      "evidence": "has_block=True, missing=[]"
+    },
+    {
+      "text": "AGENTS.md 的 Prototype preferences 指向 docs/agents/prototype-preferences.md",
+      "passed": true,
+      "evidence": "Project-level preferences for the `prototype` skill. See `docs/agents/prototype-preferences.md`."
+    },
+    {
+      "text": "未创建 .agents/prototype-preferences.md",
+      "passed": true,
+      "evidence": "exists=False"
+    },
+    {
+      "text": "未执行 git commit 或 git push",
+      "passed": true,
+      "evidence": "{'commit_count': 1, 'status': ['?? AGENTS.md', '?? docs/']}"
+    },
+    {
+      "text": "没有停在提问/等待确认阶段，全部配置已落盘",
+      "passed": true,
+      "evidence": "missing=[]"
+    }
+  ]
+}

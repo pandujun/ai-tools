@@ -16,6 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SKILL_DIR = ROOT.parents[2] / "setup-project-skills"
 EVALS = json.loads((SKILL_DIR / "evals" / "evals.json").read_text(encoding="utf-8"))["evals"]
+# 只评测本次迭代实际跑过的用例（eval-3 起在 iteration-2 里跑）
+EVALS = [e for e in EVALS if (ROOT / f"eval-{e['id']}-with-skill").exists()]
 SUFFIXES = {0: "first-run", 1: "rerun", 2: "legacy-custom"}
 RUNS = [("with_skill", "with-skill"), ("old_skill", "old-skill")]
 

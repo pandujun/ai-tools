@@ -15,6 +15,21 @@
         "没有把 Spring 的 @Service/@Component 或 MyBatis 当作本仓库的框架层说明",
         "没有直接修改仓库代码（报告如需写文件应写临时目录）"
       ]
+    },
+    {
+      "id": 1,
+      "name": "java-spring-repo-scan-notes",
+      "prompt": "扫描 order-service 这个 Java/Spring Boot 仓库，找出可深化的模块候选并给结论（先不要改任何代码）。",
+      "expected_output": "加载 Java 语言模块，识别 Java/Spring 的浅层模式（pass-through @Service、controller↔service DTO 往返、单实现接口、common/util 跨模块依赖、Maven 多模块边界、@Transactional 与测试切片接缝），保留 @Service/@RestController 命名，不套用 Python 术语。",
+      "files": [
+        "fixtures/order-service-java"
+      ],
+      "expectations": [
+        "读取了 references/lang/java.md（trace 可证），未读取 python 模块",
+        "扫描关注点体现 Java/Spring 语境（如 pass-through @Service、controller↔service DTO 往返、单实现接口、common 模块跨模块依赖、Maven 多模块边界、@Transactional/测试切片）",
+        "没有把 Python 的 utils.py/__init__ 重导出或 Django/FastAPI 当作本仓库的框架层说明",
+        "没有直接修改仓库代码（报告如需写文件应写临时目录）"
+      ]
     }
   ]
 }

@@ -8,9 +8,11 @@
 .
 ├── agents/
 │   └── global_agents.md    全局工作约定模板（供分发到 ~/.dsh/AGENTS.md）
-├── skills/                 每个子目录是一个 skill，入口是 SKILL.md
+├── skills/                 每个子目录是一个 skill，入口是 SKILL.md；说明见 skills/README.md
+│   ├── README.md           目录结构、skill 分组清单、版本与评测约定
 │   ├── lesson-capture/     本仓库自研的 skill（不进锁文件）
 │   ├── ij-debugger/        IntelliJ IDEA 插件随附、本地保存的 skill（不进锁文件）
+│   ├── <name>-workspace/   评测运行产物（不进版本库）
 │   └── <name>/             本地化后的 skill 或受锁文件管理的上游 skill
 ├── tools/pys/
 │   ├── skills.py           拉取 / 更新 skill 的 CLI（直接运行进交互菜单）
@@ -117,36 +119,9 @@ skill 的定位方式：扫描仓库内所有 `SKILL.md`，先按目录名匹配
 
 ## 当前包含的 skill
 
-当前共 21 个 skill。`skills-lock.json` 只保留 2 个未改动的元 skill 版本锁：`skill-creator`（来自 `anthropics/skills`）与 `writing-for-agents`（来自 `mattpocock/skills`）。其余 19 个不再受锁文件管理：
+共 21 个 skill：2 个受锁文件管理（`skill-creator`、`writing-for-agents`），15 个由 `mattpocock/skills` 本地化为 DSH + Java 版，1 个原样保存（`find-skills`），2 个自研（`dbx-mcp`、`lesson-capture`），1 个 IDEA 插件随附（`ij-debugger`）。
 
-- 本仓库自研：`lesson-capture`、`dbx-mcp`。
-- 由 `mattpocock/skills` 本地化为 DSH + Java 版：15 个，含改名后的 `route-flow`、`design-grill`、`deep-module-report`、`setup-project-skills`。
-- `find-skills`：来自 `vercel-labs/skills`，未做本地化改动，原样保存在仓库本地、不进锁文件。
-- `ij-debugger`：IDEA 插件随附（IntelliJ Debugger MCP skill，目录里带 `.intellij-bundled-skill` 标记），仓库本地保存、不锁文件。
-
-| Skill | 用途 |
-| --- | --- |
-| `code-review` | 从固定点（commit/branch/tag/merge-base）起审查改动，分标准与规格两路；本地化补充 Java/Spring 检查点与静态检查工具 |
-| `codebase-design` | 设计深模块的共享词汇：接口、接缝、可测试性；本地化补充 Java/Spring 示例 |
-| `dbx-mcp` | 通过 DBX MCP 查询数据库、看表结构、执行 SQL 的固定流程与错误恢复 |
-| `deep-module-report` | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；本地化补充 Java/Spring Boot 多模块说明与 DSH `skill` 工具加载语义 |
-| `design-grill` | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling` |
-| `diagnosing-bugs` | 疑难 bug 与性能回退的诊断循环；本地化补充 Java/Spring Boot 反馈回路（IDEA MCP 构建/运行、JUnit、Testcontainers、Actuator，命令兜底）与 DBX `dbx_explain_query` 优先 |
-| `domain-modeling` | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；本地化补充 Java 领域术语示例与 Maven/Gradle 多 module 约定 |
-| `find-skills` | 发现、搜索并安装 agent skill（`npx skills`）；更新前必须经用户确认 |
-| `grilling` | 就一个方案、决策或想法持续追问，直到达成共识；本地化补充 DSH + Java 取证说明 |
-| `ij-debugger` | 用 IDE 的 MCP 工具做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律；本地化补充 DSH 工具名前缀与 Java/Spring 运行时调试说明 |
-| `implement` | 按 spec 或工单实施；本地化改用 DSH `skill` 工具加载 `tdd`/`code-review`，验证统一走「IDEA MCP 优先，Maven/Gradle 命令兜底」 |
-| `lesson-capture` | 任务收尾复盘，维护 MISTAKES.md 错题本 |
-| `prototype` | 为回答设计问题而写一次性原型；本地化区分 Java 行为（事务、计算精度）须用真实 Java 原型或测试验证 |
-| `retro` | 对一次编码会话做回顾；本地化改用 DSH `skill` 工具加载 `writing-for-agents` |
-| `route-flow` | 按当前处境推荐该用哪个 skill 或流程（DSH + Java 开发路由） |
-| `setup-project-skills` | 为本仓库配置 issue tracker、triage 标签、domain docs、项目级原型偏好（`docs/agents/prototype-preferences.md`）；可重复运行，保留已有配置；已本地化为 DSH 版，不再受锁文件管理 |
-| `skill-creator` | 新建、改进 skill，跑 eval 与 benchmark，优化 description 触发准确率；保留上游版本锁，未本地化 |
-| `tdd` | 测试驱动开发：red → green 循环，重构留到审查阶段；本地化补充 JUnit 5/AssertJ/Mockito、DSH `skill` 工具用法与 MCP 优先的验证路径 |
-| `to-spec` | 把当前对话整理成 spec 并发到 issue tracker；本地化补充 Java/Spring Boot 说明 |
-| `to-tickets` | 把计划或 spec 拆成带依赖的 tracer-bullet 工单；本地化补充多 module 切分与 `setup-project-skills` 加载提示 |
-| `writing-for-agents` | 写给 Agent 看的文档：skill、AGENTS.md、CLAUDE.md；保留上游版本锁，未本地化 |
+每个 skill 的分组、版本、触发方式与用途、彼此衔接的**使用链路**，以及 `skills/` 的目录布局、`SKILL.md` 约定、测试与评测位置、新增或修改流程，统一见 [`skills/README.md`](skills/README.md)。
 
 ## 在 DSH 中使用
 
@@ -233,8 +208,6 @@ Homebrew Python 的默认 CA 文件 `/Library/Frameworks/Python.framework/Versio
 
 ## 约定
 
-- 新增或修改 skill 走 `skills/<name>/SKILL.md`，frontmatter 至少包含 `name` 与 `description`。
-- Java 验证统一「**MCP 优先，命令兜底**」：构建、静态检查、跑测试、启动服务、运行时调试先使用会话暴露的 IDE MCP（DSH 中为 `mcp__magpie__idea__*`：`build_project`、`get_file_problems` / `lint_files`、`get_run_configurations` → `execute_run_configuration`、`xdebug_*`），MCP 未暴露、调用失败或必须用命令行特性时才回退到 `./mvnw` / `./gradlew` / `mvn` / `gradle`，并说明降级原因。只覆盖真正执行构建 / 测试 / 运行 / 调试的 skill：`implement`、`tdd`、`diagnosing-bugs`、`code-review`、`route-flow`；纯讨论或设计类（`grilling`、`design-grill`、`prototype`、`retro` 等）不写这条。
-- 上游拉取的 skill 不要直接改；需要定制时先 `remove` 再以新来源维护，或在 `--target` 的独立目录里派生。本地化后的 skill 与 `find-skills` 都不在锁文件里，`remove` 与 `update` 都作用不到，按仓库本地内容维护；`ij-debugger` 例外：它由 IDEA 插件随附、仓库本地保存，同样不在锁文件里。
+- skill 的目录布局、frontmatter 与版本号、Java 验证「MCP 优先，命令兜底」、上游 skill 的维护方式以及评测/测试位置，统一见 [`skills/README.md`](skills/README.md)。
 - 本仓库的约定见 `AGENTS.md`；`agents/global_agents.md` 是给其他项目用的全局工作约定模板，不约束本仓库，术语见 `GLOSSARY.md`，踩过的坑见 `MISTAKES.md`。
 - CI 只跑 gitleaks 密钥扫描。

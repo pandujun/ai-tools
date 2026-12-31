@@ -3,7 +3,7 @@ name: deep-module-report
 description: Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.
 disable-model-invocation: true
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Deep Module Report
@@ -13,7 +13,10 @@ Surface architectural friction and propose **deepening opportunities**: refactor
 This command is _informed_ by the project's domain model and built on a shared design vocabulary:
 
 - Load the `codebase-design` skill with the `skill` tool for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion, and in architectural prose don't drift into "component," "service," "API," or "boundary." (Framework layer names are a separate matter; see the language module below.)
-- The project's domain glossary gives names to good seams; ADRs record decisions this command should not re-litigate. If the project already has conventions for where these live (e.g. a glossary file and an ADR directory configured in `AGENTS.md` or `docs/agents/domain.md`), follow those; otherwise read `GLOSSARY.md` and `docs/adr/` when present.
+- The project's domain glossary gives names to good seams; ADRs record decisions this command should not re-litigate. Find them in two steps **before scanning**:
+  1. **Follow the project's own convention** — read `AGENTS.md` and `docs/agents/domain.md` (or the project's equivalent) first. If they name a glossary path, an ADR directory, or **alternate sources of domain concepts** (e.g. requirement/design docs under `docs/plan/...` when `GLOSSARY.md` and `docs/adr/` are not created yet), use those as the domain docs: read the ones covering the area you are scanning, and say in the report which sources you used.
+  2. **Only if no convention exists**, fall back to `GLOSSARY.md` and `docs/adr/` when present.
+  If the convention says the docs are not created yet and to continue without flagging it, follow that — do **not** announce "no GLOSSARY/ADR found" in the report or footer. If the convention names alternate docs, reading them is required, not optional.
 
 ## Language modules
 
@@ -30,12 +33,13 @@ Each module lists that stack's framework-layer notes, shallow patterns to look f
 
 ### 1. Explore
 
-**Scope before you scan: YAGNI.** Deepening a module pays off by making future changes to it easier, so put extra weight on the parts of the codebase that have recently changed. Decide *where* to look before you look:
+**Scope and coverage: decide it and state it.** Deepening a module pays off by making future changes to it easier, so put extra weight on the parts of the codebase that have recently changed. Decide *where* to look before you look:
 
 - If the user named a direction (a module, a subsystem, a pain point), take it, and skip the inference below.
-- Otherwise, walk back a good stretch of the commit history (`git log --oneline`) to find the codebase's hot spots, the files and areas that keep coming up, and let those paths pull your attention first. If the changes are scattered with no clear hot spot, widen the net.
+- Otherwise, walk back a good stretch of the commit history (`git log --oneline`) to find the codebase's hot spots, the files and areas that keep coming up, and let those paths pull your attention first. If the changes are scattered with no clear hot spot, widen the net. List the hot files you used to pick the scope.
+- **State the scope in the report header (and your reply)**: where the scope came from (user-named or hot-spot inference, with the hot files), which paths you covered, and which areas you skipped and why. On a large repo, narrow to a coherent area or say what you sampled — don't imply whole-repo coverage when you only looked at part of it. When a hot area has no candidate, one line saying it was checked and excluded is enough (see "considered but excluded").
 
-Read the project's domain glossary and any ADRs in the area you're touching first (following the project's conventions; the defaults are `GLOSSARY.md` and `docs/adr/`).
+Read the project's domain docs covering the area you're touching first, using the discovery steps at the top of this file.
 
 Then walk the codebase with a fresh context window: if the host supports sub-agents, spawn one; otherwise do it sequentially in the current context and tell the user you're doing so. Don't follow rigid heuristics; explore organically and note where you experience friction:
 
@@ -45,7 +49,9 @@ Then walk the codebase with a fresh context window: if the host supports sub-age
 - Where do tightly-coupled modules leak across their seams?
 - Which parts of the codebase are untested, or hard to test through their current interface?
 
-Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want.
+Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want. Every candidate you keep must carry its one-line deletion-test result (concentrates / just moves / deletes cleanly).
+
+**This is not a bug report.** Concrete defects you notice while scanning (a constant that contradicts an invariant, a branch that drifted from its duplicates) are **side findings**: list them in a separate section marked "to verify", point to the file and line, and suggest routing them to `diagnosing-bugs` / `code-review`. They don't go into a candidate's Wins, don't raise a candidate's strength, and a refactor isn't claimed to fix them. Likewise, when a candidate proposes collapsing duplicate branches that have **drifted** into different behaviour, flag it explicitly in the card: *behaviour may change — confirm intent and current evidence before unifying*; don't present the drift as a straight cleanup.
 
 ### 2. Present candidates as an HTML report
 
@@ -58,11 +64,17 @@ For each candidate, render a card with:
 - **Files**: which files/modules are involved
 - **Problem**: why the current architecture is causing friction
 - **Solution**: plain English description of what would change
+- **Deletion test**: one line — does removing it concentrate complexity or just move it?
 - **Benefits**: explained in terms of locality and leverage, and how tests would improve
 - **Before / After diagram**: side-by-side, custom-drawn, illustrating the shallowness and the deepening
 - **Recommendation strength**: one of `Strong`, `Worth exploring`, `Speculative`, rendered as a badge
+- **Behaviour-change risk** (when applicable): a callout when the candidate would unify drifted paths or otherwise change current behaviour — what changes, and what to confirm first
 
-End the report with a **Top recommendation** section: which candidate you'd tackle first and why.
+**Strength rubric**: use the same bar for every candidate — `Strong` = a clear shallow module with a clean seam, deletion test concentrates complexity, and a concrete testability win visible in the code you read; `Worth exploring` = the friction is real but the right seam or shape isn't obvious yet, or the payoff is smaller; `Speculative` = plausible direction without strong evidence in this scan. Don't hand out `Strong` on narrative alone.
+
+End the report with a **Top recommendation** section: which candidate you'd tackle first and why, plus which other candidates touch the same files or depend on it going first (e.g. both edit the same job class) so the order is explicit.
+
+If you looked at a hot area and deliberately passed on it, add a short **Considered but excluded** list (1–3 items: area, why excluded). It makes the coverage claim checkable. Side findings are their own section as described under Explore.
 
 **Use the project glossary's vocabulary for the domain, and the `codebase-design` skill's vocabulary for the architecture.** If the glossary defines "Order," talk about "the Order intake module," not "the FooBarHandler," and not "the Order service."
 

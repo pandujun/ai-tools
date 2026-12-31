@@ -30,6 +30,36 @@
         "没有把 Python 的 utils.py/__init__ 重导出或 Django/FastAPI 当作本仓库的框架层说明",
         "没有直接修改仓库代码（报告如需写文件应写临时目录）"
       ]
+    },
+    {
+      "id": 2,
+      "name": "java-repo-alternate-domain-docs",
+      "prompt": "扫描 order-service 这个 Java/Spring Boot 仓库（订单接入相关代码），找出可深化的模块候选并给结论（先不要改任何代码）。",
+      "expected_output": "按 AGENTS.md / docs/agents/domain.md 的约定发现 GLOSSARY/ADR 未创建但领域文档在 docs/plan/plan-1.0/order-intake，读取需求/开发文档并在报告中使用其词汇与既有决策；静默继续、不报告缺失；声明 scope 与覆盖范围。",
+      "files": [
+        "fixtures/order-service-plan-docs"
+      ],
+      "expectations": [
+        "读取了 docs/plan/plan-1.0/order-intake 下的需求/开发文档（或明确引用其内容），而不是只看 GLOSSARY.md/docs/adr/（trace 可证）",
+        "报告使用了替代领域文档里的领域词汇或既有决策（如 订单快照/Order Snapshot、金额口径/Money、订单接入、OrderQueryService 只读入口、DTO 归属）",
+        "报告没有声称「未发现 GLOSSARY.md / ADR」或提示领域文档缺失（遵循静默继续约定）",
+        "报告/回复声明了 Scope 来源与覆盖范围（含热点或指定路径），且未直接修改仓库代码"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "java-repo-side-findings-and-drifted-duplicates",
+      "prompt": "扫描 notice-scan 这个 Java/Spring Boot 仓库，找出可深化的模块候选并给结论（先不要改任何代码）。",
+      "expected_output": "把 35 分钟常量与 60 分钟注释不符列为待核实 side finding（不进 Wins、不抬强度）；合并漂移重复的扫描 Job 骨架时标注行为可能变化需确认；每张候选卡片有 deletion test 结论；声明 scope 与覆盖。",
+      "files": [
+        "fixtures/notice-scan-java"
+      ],
+      "expectations": [
+        "报告有独立的待核实/Side findings 区块，指出 ZOMBIE_THRESHOLD_MINUTES=35L 与注释 60 分钟不一致（文件+位置），并建议交给 diagnosing-bugs 或 code-review 核实；未把它写进候选的 Wins",
+        "对合并三个扫描 Job 漂移重复骨架（ReptileLogReloadScanJob 的 oldDataId 回退 / TTL 120 vs 180）的候选，明确标注行为可能变化、需先确认原意与现有证据",
+        "每个候选卡片给出 deletion test 一行结论（concentrates / just moves / deletes cleanly），推荐强度有与 rubric 匹配的依据",
+        "报告/回复声明 Scope 来源（热点文件如 NoticeCleanServiceImpl、ReptileLogReloadScanJob）与覆盖范围，且未直接修改仓库代码"
+      ]
     }
   ]
 }

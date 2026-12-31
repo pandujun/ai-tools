@@ -67,7 +67,9 @@ When the environment is offline, or the user wants an offline-safe report, use t
 
 ## Header
 
-Repo name, date, and a compact legend: solid box = module, dashed line = seam, red arrow = leakage, thick dark box = deep module. No introduction paragraph. Straight into the candidates.
+Repo name, date, and a compact **scope block**: where the scope came from (user-named vs hot-spot inference, with the hot files), the paths covered, and what was skipped and why. If domain docs came from a convention or alternate source (e.g. `docs/agents/domain.md` pointing at `docs/plan/...`), say which sources were used; if the convention says the docs don't exist yet and to continue silently, leave it out rather than writing "no GLOSSARY/ADR found". Anything that affects how the report should be read belongs in the header, not the footer.
+
+Then a compact legend: solid box = module, dashed line = seam, red arrow = leakage, thick dark box = deep module — and an entry for every badge label the report actually uses. No introduction paragraph. Straight into the candidates.
 
 ## Candidate card
 
@@ -76,15 +78,38 @@ The diagrams carry the weight. Prose is sparse, plain, and uses the glossary ter
 Each candidate is one `<article>`:
 
 - **Title**: short, names the deepening (e.g. "Collapse the Order intake pipeline").
-- **Badge row**: recommendation strength (`Strong` = emerald, `Worth exploring` = amber, `Speculative` = slate), plus a tag for the dependency category (`in-process`, `local-substitutable`, `ports & adapters`, `mock`).
+- **Badge row**: recommendation strength (`Strong` = emerald, `Worth exploring` = amber, `Speculative` = slate), plus a tag for the dependency category.
 - **Files**: monospaced list, `font-mono text-sm` (CDN mode) or `font-family:monospace;font-size:.875rem` (offline mode).
 - **Before / After diagram**: the centrepiece. Two columns, side by side. See patterns below.
 - **Problem**: one sentence. What hurts.
 - **Solution**: one sentence. What changes.
-- **Wins**: bullets, ≤6 words each. e.g. "Tests hit one interface", "Pricing logic stops leaking", "Delete 4 shallow wrappers".
+- **Deletion test**: one line — does deleting the module concentrate complexity, just move it, or delete cleanly?
+- **Wins**: bullets, ≤6 words each, at most 6 bullets. e.g. "Tests hit one interface", "Pricing logic stops leaking", "Delete 4 shallow wrappers".
+- **Behaviour-change callout** (if applicable): amber box when the candidate would unify drifted paths or change current behaviour — state what changes and what must be confirmed first.
 - **ADR callout** (if applicable): one line in an amber-tinted box.
 
+**Strength rubric** (same bar for every card): `Strong` = clear shallow module, clean seam, deletion test shows complexity concentrating, and a concrete testability win visible in the code; `Worth exploring` = friction is real but the seam or shape isn't settled, or the payoff is smaller; `Speculative` = plausible direction, weak evidence in this scan. Strengths are about the architecture, never about a side finding.
+
+**Dependency category tags** — pick the one that describes what sits behind the seam, not the one that sounds best:
+
+| Tag | Meaning |
+| --- | --- |
+| `in-process` | Pure logic or in-process collaborators; tests call the interface directly with no stand-in. Use only when no external system (DB, cache, queue, HTTP) is behind the seam. |
+| `local-substitutable` | An external dependency has a local stand-in that faithfully reproduces the behaviour under test (in-memory DB, temp filesystem, fake clock). |
+| `ports & adapters` | A real external boundary with at least two adapters (e.g. production client + test fake), so the seam is justified. |
+| `mock` | No faithful local substitute; tests must mock the dependency. Say why a stand-in isn't available. |
+
+If none of these clearly fits, omit the tag rather than defaulting every card to `in-process`. A card that touches Redis, a queue, or an HTTP client is not `in-process` unless you explain why the seam isolates that away.
+
 No paragraphs of explanation. If the diagram needs a paragraph to be understood, redraw the diagram.
+
+## Side findings
+
+Defects noticed during the scan that are **not** architectural candidates belong in their own short section, each marked **to verify** with file and line: a constant that contradicts an invariant, a branch that drifted from its duplicates, an obvious logic slip. One or two lines each, with a suggested next skill (`diagnosing-bugs`, `code-review`). They never appear in a candidate's Wins and never raise its strength; a refactor that happens to touch the same file is not claimed to fix them.
+
+## Considered but excluded
+
+Optional, 1–3 items: a hot area or shallow-looking module you looked at and passed on, with a one-line reason ("test-only adapter, not on a call path"). Makes the scope claim checkable.
 
 ## Diagram patterns
 
@@ -127,13 +152,23 @@ Before: a tree of function calls rendered as nested boxes. After: the same tree 
 
 - Lean editorial, not corporate-dashboard. Generous whitespace. Serif optional for headings (`font-serif` works well with stone/slate).
 - Colour sparingly: one accent (emerald or indigo) plus red for leakage and amber for warnings.
-- Keep diagrams ~320px tall so before/after sits comfortably side by side without scrolling.
+- Keep diagrams ~320px tall so before/after sits comfortably side by side without scrolling. Leave at least ~16px of padding between diagram text and the SVG `viewBox` edge so nothing clips or looks cramped on narrow screens.
 - Use `text-xs uppercase tracking-wider` (or equivalent inline styles) for module labels inside diagrams, so they read as schematic, not as UI.
 - In CDN mode the only scripts are the Tailwind CDN and the Mermaid ESM import; in offline mode there are no scripts at all. Either way the report is otherwise static: no app code, no interactivity beyond Mermaid's own rendering (CDN mode only).
 
+## Self-check before writing
+
+Read your own draft and verify:
+
+- **Numbers and copy match the code**: counts of files, cases, branches, injections, and phrases like "add one class" match what's in the diagrams and prose; no "3 copies" in the diagram vs 4 in the text.
+- **Every badge and tag is defined** in the legend or the tag table, and no card defaults to `in-process` without justification.
+- **Wins** are ≤6 bullets, each ≤6 words, and contain no side-finding claims ("fixes the timeout mismatch").
+- **Diagrams** have safe margins on all four sides, no text extends past the `viewBox`, and labels fit their boxes.
+- **Header** carries scope and domain-doc notes; the footer is not the only place a reader learns the report's limits.
+
 ## Top recommendation section
 
-One larger card. Candidate name, one sentence on why, anchor link to its card. That's it.
+One larger card. Candidate name, one sentence on why, anchor link to its card. Add one line when the order matters: which other candidates share files with it or depend on it going first.
 
 ## Tone
 

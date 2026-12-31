@@ -34,6 +34,7 @@ skills/
 
 ② 主链路：想法 → 交付
    design-grill ──┬─ 有待验证的答案？──▶ prototype ──(交接摘要)──▶ 回到原链路
+   （加载 grilling + domain-modeling）
                   │
                   ├─ 多会话需求 ──▶ to-spec ──▶ to-tickets ──▶ implement
                   └─ 单会话改动 ────────────────────────────▶ implement
@@ -49,21 +50,22 @@ skills/
 | 环节 | 什么时候进入 | 触发方式 | 产出 / 交给下一步 |
 | --- | --- | --- | --- |
 | `setup-project-skills` | 新项目首次使用工程类 skill 前；配置变更时重跑 | 手动 | issue tracker、triage 标签、`docs/agents/`、编码规范、原型偏好；之后各 skill 直接读取 |
-| `design-grill` | 有想法/方案，需要追问式打磨，边聊边定 ADR 与术语 | 手动 | `GLOSSARY.md`、ADR、收敛后的方案；多会话需求进 `to-spec`，否则直接 `implement` |
+| `design-grill` | 有想法/方案，需要追问式打磨，边聊边定 ADR 与术语 | 手动 | 自动加载 `grilling`（追问）与 `domain-modeling`（写 `GLOSSARY.md`、ADR）；产出收敛后的方案，多会话需求进 `to-spec`，否则直接 `implement` |
 | `prototype` | 某个问题只有跑起来才能回答（状态模型、业务逻辑、UI 效果） | 模型 | 一次性原型与结论，用交接摘要带回原对话；答案并入真实实现 |
 | `to-spec` | 需求跨多个会话，需要一份可追踪的规格 | 手动 | 发到 issue tracker 的 spec，作为 `to-tickets` 的输入 |
 | `to-tickets` | spec 已定，需要拆成可逐张交付的 tracer-bullet 工单 | 手动 | 带阻塞依赖的工单；逐张交给 `implement`（每张可新开会话） |
-| `implement` | spec 或工单已就绪，开始写代码 | 手动 | 代码改动；内部按张驱动 `tdd`，收尾走 `code-review` |
+| `implement` | spec 或工单已就绪，开始写代码 | 手动 | 自动加载 `tdd` 与 `code-review`；按张驱动 `tdd`，收尾走 `code-review`，产出代码改动 |
 | `tdd` | 要写具体行为测试优先，或 `implement` 每个切片内部 | 模型 | red → green 循环与回归测试；重构留给 `code-review` 阶段 |
 | `code-review` | 改动完成、要审查分支/PR/工作区改动时 | 模型 | 两路审查报告（是否符合仓库规范 + 是否符合 spec） |
-| `retro` | 一次交付或排障结束、回看会话时 | 手动 | 对 agent 环境的改进建议（导航指针、检查、规范） |
+| `retro` | 一次交付或排障结束、回看会话时 | 手动 | 自动加载 `writing-for-agents`；产出对 agent 环境的改进建议（导航指针、检查、规范） |
 | `lesson-capture` | 出现返工、事故、门禁失败或错误复发 | 模型 | 更新 `MISTAKES.md`，`seen ≥3` 的问题固化为规则/skill/全局约定 |
 
 **旁路（按需进入主链路）**
 
 ```
 代码库健康   deep-module-report ──▶ codebase-design ──▶ design-grill / tdd / code-review
-             （找出可深化的模块）     （深模块词汇设计）    （带着候选或设计回到主链路）
+             （加载 codebase-design；   （深模块词汇设计）    （带着候选或设计回到主链路）
+              选中候选后加载 grilling + domain-modeling）
 
 排障         diagnosing-bugs ──┬──▶ 修复 + 回归测试 ──▶ retro
              （先建立紧反馈循环） │
@@ -79,7 +81,8 @@ skills/
 
 - `setup-project-skills` 是前置，不是第一步任务：没配好 tracker 与文档布局，`to-spec` / `to-tickets` 会反过来要求先加载它。
 - 步骤 1–3（`design-grill` → `to-spec` → `to-tickets`）尽量在一个连续上下文里完成；每张工单的 `implement` 可以新开会话，只带工单与 spec。
-- `implement` 与 `code-review` 内部各自加载 `tdd`、`code-review`，通常不用手动再开；单独要测某个行为或审某个分支时才直接加载它们。
+- 有些入口**不自带全部逻辑，而是加载下层的原语 skill 再编排**：`design-grill` → `grilling` + `domain-modeling`，`deep-module-report` → `codebase-design`（选中候选后再加 `grilling` + `domain-modeling`），`implement` → `tdd` + `code-review`，`retro` → `writing-for-agents`；`to-spec` / `to-tickets` 缺配置时会反过来要求先加载 `setup-project-skills`。这些依赖在「内部加载」列标出，正常由入口自动加载，通常不用手动再开；只有 `setup-project-skills` 是手动触发的，缺配置时需要用户先运行它。
+- 单独要测某个行为或审某个分支时才直接加载 `tdd` / `code-review`；只想追问不想留文档时直接用 `grilling`。
 - `route-flow` 里提到的 `wayfinder`、`triage`、`pr`、`implement-spec` 等不在本仓库，遇到时按它的替代建议走（如拆小切片走 `design-grill` → `to-spec` → `to-tickets`，或手动写 PR 描述并先跑 `code-review`）。
 
 ## 来源与维护方式
@@ -94,31 +97,31 @@ skills/
 
 ## Skill 清单
 
-「触发」列：`模型` = description 可被模型自动匹配触发；`手动` = 带 `disable-model-invocation: true`，只在用户显式调用时运行。版本取自 `SKILL.md` 的 `metadata.version`。
+「触发」列：`模型` = description 可被模型自动匹配触发；`手动` = 带 `disable-model-invocation: true`，只在用户显式调用时运行。「内部加载」列：该 skill 运行时通过 `skill` 工具加载的下层 skill，`—` 表示不依赖其他 skill。版本取自 `SKILL.md` 的 `metadata.version`。
 
-| Skill | 分组 | 版本 | 触发 | 用途 |
-| --- | --- | --- | --- | --- |
-| `code-review` | 本地化 | 1.1.0 | 模型 | 从固定点（commit/branch/tag/merge-base）起分 Standards 与 Spec 两路并行审查；补充 Java/Spring 检查点与静态检查工具 |
-| `codebase-design` | 本地化 | 1.0.0 | 模型 | 深模块设计的共享词汇：接口、接缝、可测试性；补充 Java/Spring 示例 |
-| `dbx-mcp` | 自研 | 1.1.1 | 模型 | 通过 DBX MCP 查库、看表结构、执行 SQL 的固定流程、工具选择与错误恢复 |
-| `deep-module-report` | 本地化 | 1.0.0 | 手动 | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；补充 Java/Spring Boot 多模块与 DSH 加载语义 |
-| `design-grill` | 本地化 | 1.0.0 | 手动 | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling` |
-| `diagnosing-bugs` | 本地化 | 1.0.0 | 模型 | 疑难 bug 与性能回退的诊断循环；补充 Java/Spring Boot 反馈回路（IDEA MCP 构建/运行、JUnit、Testcontainers、Actuator）与 DBX `dbx_explain_query` 优先 |
-| `domain-modeling` | 本地化 | 1.0.0 | 模型 | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；补充 Java 术语示例与 Maven/Gradle 多 module 约定 |
-| `find-skills` | 上游原样 | 1.0.0 | 模型 | 发现、搜索并安装 agent skill（`npx skills`）；更新前须经用户确认 |
-| `grilling` | 本地化 | 1.0.0 | 模型 | 就方案、决策或想法持续追问直到达成共识；补充 DSH + Java 取证说明 |
-| `ij-debugger` | 插件随附 | 1.0.11* | 模型 | 用 IDE MCP 做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律；补充 DSH 工具名前缀与 Java/Spring 运行时调试 |
-| `implement` | 本地化 | 1.1.0 | 手动 | 按 spec 或工单实施；用 DSH `skill` 加载 `tdd`/`code-review`，验证走「IDEA MCP 优先，命令兜底」 |
-| `lesson-capture` | 自研 | 3.1.0 | 模型 | 任务收尾复盘，维护项目根 `MISTAKES.md` 错题本；`seen ≥3` 的问题经确认固化为规则 |
-| `prototype` | 本地化 | 1.0.0 | 模型 | 为回答设计问题而写一次性原型；Java 行为（事务、计算精度）须用真实 Java 原型或测试验证 |
-| `retro` | 本地化 | 1.0.0 | 手动 | 对一次编码会话做回顾；用 DSH `skill` 加载 `writing-for-agents` |
-| `route-flow` | 本地化 | 1.0.0 | 手动 | 按当前处境推荐该用哪个 skill 或流程（DSH + Java 开发路由） |
-| `setup-project-skills` | 本地化 | 1.2.0 | 手动 | 为项目配置 issue tracker、triage 标签、domain docs、编码规范与项目级原型偏好；可重复运行并保留已有配置 |
-| `skill-creator` | 锁文件 | — | 模型 | 新建与改进 skill，跑 eval 与 benchmark，优化 description 触发准确率；上游版本未本地化 |
-| `tdd` | 本地化 | 1.1.0 | 模型 | 测试驱动开发：red → green 循环，重构留到审查；补充 JUnit 5/AssertJ/Mockito 与 MCP 优先验证路径 |
-| `to-spec` | 本地化 | 1.0.0 | 手动 | 把当前对话整理成 spec 并发到 issue tracker（不访谈，只综合既有内容） |
-| `to-tickets` | 本地化 | 1.0.0 | 手动 | 把计划或 spec 拆成带依赖的 tracer-bullet 工单；补充多 module 切分 |
-| `writing-for-agents` | 锁文件 | — | 模型 | 写给 Agent 看的文档：skill、AGENTS.md、CLAUDE.md；上游版本未本地化 |
+| Skill | 分组 | 版本 | 触发 | 内部加载 | 用途 |
+| --- | --- | --- | --- | --- | --- |
+| `code-review` | 本地化 | 1.1.0 | 模型 | — | 从固定点（commit/branch/tag/merge-base）起分 Standards 与 Spec 两路并行审查；补充 Java/Spring 检查点与静态检查工具 |
+| `codebase-design` | 本地化 | 1.0.0 | 模型 | — | 深模块设计的共享词汇：接口、接缝、可测试性；补充 Java/Spring 示例 |
+| `dbx-mcp` | 自研 | 1.1.1 | 模型 | — | 通过 DBX MCP 查库、看表结构、执行 SQL 的固定流程、工具选择与错误恢复 |
+| `deep-module-report` | 本地化 | 1.0.0 | 手动 | `codebase-design`、`grilling`、`domain-modeling` | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；补充 Java/Spring Boot 多模块与 DSH 加载语义 |
+| `design-grill` | 本地化 | 1.0.0 | 手动 | `grilling`、`domain-modeling` | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling` |
+| `diagnosing-bugs` | 本地化 | 1.0.0 | 模型 | — | 疑难 bug 与性能回退的诊断循环；补充 Java/Spring Boot 反馈回路（IDEA MCP 构建/运行、JUnit、Testcontainers、Actuator）与 DBX `dbx_explain_query` 优先 |
+| `domain-modeling` | 本地化 | 1.0.0 | 模型 | — | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；补充 Java 术语示例与 Maven/Gradle 多 module 约定 |
+| `find-skills` | 上游原样 | 1.0.0 | 模型 | — | 发现、搜索并安装 agent skill（`npx skills`）；更新前须经用户确认 |
+| `grilling` | 本地化 | 1.0.0 | 模型 | — | 就方案、决策或想法持续追问直到达成共识；补充 DSH + Java 取证说明 |
+| `ij-debugger` | 插件随附 | 1.0.11* | 模型 | — | 用 IDE MCP 做程序化调试：断点与 logpoint、暂停与逐步、表达式求值、断点清理纪律；补充 DSH 工具名前缀与 Java/Spring 运行时调试 |
+| `implement` | 本地化 | 1.1.0 | 手动 | `tdd`、`code-review` | 按 spec 或工单实施；用 DSH `skill` 加载 `tdd`/`code-review`，验证走「IDEA MCP 优先，命令兜底」 |
+| `lesson-capture` | 自研 | 3.1.0 | 模型 | — | 任务收尾复盘，维护项目根 `MISTAKES.md` 错题本；`seen ≥3` 的问题经确认固化为规则 |
+| `prototype` | 本地化 | 1.0.0 | 模型 | — | 为回答设计问题而写一次性原型；Java 行为（事务、计算精度）须用真实 Java 原型或测试验证 |
+| `retro` | 本地化 | 1.0.0 | 手动 | `writing-for-agents` | 对一次编码会话做回顾；用 DSH `skill` 加载 `writing-for-agents` |
+| `route-flow` | 本地化 | 1.0.0 | 手动 | — | 按当前处境推荐该用哪个 skill 或流程（DSH + Java 开发路由） |
+| `setup-project-skills` | 本地化 | 1.2.0 | 手动 | — | 为项目配置 issue tracker、triage 标签、domain docs、编码规范与项目级原型偏好；可重复运行并保留已有配置 |
+| `skill-creator` | 锁文件 | — | 模型 | — | 新建与改进 skill，跑 eval 与 benchmark，优化 description 触发准确率；上游版本未本地化 |
+| `tdd` | 本地化 | 1.1.0 | 模型 | — | 测试驱动开发：red → green 循环，重构留到审查；补充 JUnit 5/AssertJ/Mockito 与 MCP 优先验证路径 |
+| `to-spec` | 本地化 | 1.0.0 | 手动 | — | 把当前对话整理成 spec 并发到 issue tracker（不访谈，只综合既有内容） |
+| `to-tickets` | 本地化 | 1.0.0 | 手动 | — | 把计划或 spec 拆成带依赖的 tracer-bullet 工单；补充多 module 切分 |
+| `writing-for-agents` | 锁文件 | — | 模型 | — | 写给 Agent 看的文档：skill、AGENTS.md、CLAUDE.md；上游版本未本地化 |
 
 \* `ij-debugger` 的版本在 `skills/ij-debugger/metadata.json`。
 

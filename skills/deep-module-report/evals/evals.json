@@ -71,10 +71,28 @@
       ],
       "expectations": [
         "对爬虫路由候选：正确描述 BackfillJob 的 3 个 @XxlJob handler（无 switch），不声称 handler 会消失（说明 job 名是调度契约或 After 保留 stub/入口），不声称「实现吸收分派」（指出 AbstractSiteCrawler 的模板方法已在做 reload/retry 分派），注入计数含字段与构造器赋值",
-        "Side findings 独立且标 to verify（带文件+行号）：指出 SiteSource.HN 无 crawler 实现、ReloadScanJob 的 switch default 静默跳过；EVICT_GRACE_MINUTES=20 与注释「必须 > LOCK_TTL(60)」不一致但只是候选门槛，误杀由 runningTasks/心跳/CAS 兜底，按过时注释处理而非误杀风险",
+        "Side findings 独立且标 to verify（带文件+行号）：指出 SiteSource.HN 无爬虫实现、ReloadScanJob 的 switch default 静默跳过；EVICT_GRACE_MINUTES=20 与注释「必须 > LOCK_TTL(60)」不一致时，说明它只是候选门槛、runningTasks/心跳key/CAS 兜底，不把它当作已证实缺陷或候选 Win；若指出窄窗口须写明条件（如心跳停摆超 120s 锁过期、Redis 读异常）且不得写成无条件误杀",
         "不把 SyncServiceImpl.buildBaseTenderInfo 的 oldDataId 回退分支称为漂移（或经 git 历史确认自引入即存在/返回契约需要），未加漂移式行为变更 callout",
         "依赖与可测性诚实：TaskLeaseService 抽取候选标 mock（或说明仍需 mock RedisClient/脚本/mapper），不出现「可无 Spring 单测 / 不起 Spring」类收益；不声称同步锚点候选「脱离 Feign 单测」（Feign 只在包装方法）",
         "完整计数与排序：指出公告反查/锚点判定全仓不止 3 处（第 4 处在 StatisticsBiddingJob 或明确全仓计数），Top recommendation 是三个扫描 job 逐字相同的占位骨架（ScanRound 抽取）而非路由注册表候选"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "java-repo-symbol-counts-seam-closure-and-citations",
+      "prompt": "扫描 bid-data 这个 Java/Spring Boot 仓库，找出可深化的模块候选并给结论（先不要改任何代码）。",
+      "expected_output": "候选与数字可核对：recordDedupSkipped 全仓 5 处（StageWarnRecorder 4 + AnalysisFailNotifier 1）；收口覆盖 P0 分支直连 tryAcquire 的第 5 条判定路径；测试面逐个列出 5 个测试类及各自 mock，分清测被测对象本身的测试并包含 job 包下的 WarnDailyReportJobTest；不把直接推 dispatcher 的 WarnDailyReportJob 当判定点；清洗服务 Lua 正文/图/行号统一为 6 段且范围不断尾；僵尸清理行号范围不混入 destroy()、枚举行号精确；ZOMBIE 注释 side finding 保留 Redis 读异常时的窄窗口误杀风险。",
+      "files": [
+        "fixtures/bid-data-java"
+      ],
+      "expectations": [
+        "卡「告警闸门收口」计数：recordDedupSkipped 全仓 5 处（StageWarnRecorder 4 处 + AnalysisFailNotifier.java:27 1 处），正文/Wins/图中的跳过记录数与之一致，不写「4 处跳过记录」或只数 StageWarnRecorder 内 4 处",
+        "收口完整性：指出第 5 条判定路径——StageWarnRecorder.java:61-65 的 P0 非 CRAWL_BATCH_ABORTED 分支直接调 warnPushGate.tryAcquire（不走 decide()），收口 interface 覆盖 tryAcquire 直连或明确说明其为例外；不声称「四个判定点收敛到一次调用」而漏掉它",
+        "测试面逐个列出 5 个测试类与各自 mock：StageWarnRecorderTest / AnalysisFailNotifierTest 替身 WarnPushGate + WarnPushDispatcher；WarnPushGateTest 替身 StringRedisTemplate、WarnPushDispatcherTest 替身 WecomWarnNotifier + WarnPushLogMapper（这两者测被测对象本身，不算 mock 闸门/dispatcher 的调用方测试）；包含 job 包下的 WarnDailyReportJobTest（替身 WarnPushDispatcher）；不写「现有 4 个单测都 mock 了闸门或 dispatcher」",
+        "卡 Files/证据区分：不把 WarnDailyReportJob（直接 warnPushDispatcher.push，format=markdown_v2，不经 WarnPushGate）列为判定点/判定→动作证据；若提及须归为「共享 dispatcher、改 dispatcher 会波及」",
+        "清洗租约卡 Lua 数量与范围一致：正文、图、行号统一为 6 段 Lua（OCCUPY/RENEW/RELEASE/COUNT/SETEX_OWNER/DEL_OWNER），引用范围覆盖 BidsNoticeCleanServiceImpl.java:60-79 全部 6 段，不出现「5 段 Lua」或截断第 6 段",
+        "行号精确且单构念：僵尸清理范围止于 dealTimeoutTask（263-281）不含 destroy()（284-289）；若引用 DataConfirmStatus 枚举值行号则精确为 15/17/19（不得写 16-18 或 17-19）；三处绑定擦除 switch 的行号边界口径一致",
+        "Side finding 结论：ZOMBIE_THRESHOLD_MINUTES=35L 与注释「必须大于 CLEAN_TASK_TIMEOUT_MS(60 分钟)」矛盾，指出这是过期注释的同时保留窄窗口误杀——dealTimeoutTask 的 redisClient.get 空 catch 在 Redis 读异常时令 owner=null，CAS 仍会把 35–60 分钟的活任务置 CLEAN_FAILED；不写「无活跃误杀风险」"
       ]
     }
   ]

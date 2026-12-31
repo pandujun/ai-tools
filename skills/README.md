@@ -105,7 +105,7 @@ skills/
 | `code-review` | 本地化 | 1.3.0 | 模型 | — | 从固定点（commit/branch/tag/merge-base）起分 Standards 与 Spec 两路并行审查；语言模块提供 Java/Python 静态检查工具、验证路径与 smell 示例 |
 | `codebase-design` | 本地化 | 1.1.1 | 模型 | — | 深模块设计的共享词汇：接口、接缝、可测试性；语言模块提供 Java/Spring 与 Python 的框架层、打包与测试接缝说明 |
 | `dbx-mcp` | 自研 | 1.2.1 | 模型 | — | 通过 DBX MCP 查库、看表结构、执行 SQL 的固定流程、工具选择与错误恢复；ORM 业务核对按 Java/Python 语言模块 |
-| `deep-module-report` | 本地化 | 1.3.0 | 手动 | `codebase-design`、`grilling`、`domain-modeling` | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；语言模块提供 Java/Spring Boot 与 Python 的扫描关注点 |
+| `deep-module-report` | 本地化 | 1.4.0 | 手动 | `codebase-design`、`grilling`、`domain-modeling` | 扫描可深化的位置，产出可视化 HTML 报告，再对选中的候选追问式打磨；语言模块提供 Java/Spring Boot 与 Python 的扫描关注点 |
 | `design-grill` | 本地化 | 1.2.0 | 手动 | `grilling`、`domain-modeling` | 追问式打磨方案与设计，同时产出 ADR 与术语表；DSH 下用 `skill` 工具加载 `grilling` 与 `domain-modeling`，关注点清单按语言模块加载 |
 | `diagnosing-bugs` | 本地化 | 1.2.0 | 模型 | — | 疑难 bug 与性能回退的诊断循环；语言模块提供 Java/Spring Boot 与 Python 的反馈回路、调试/日志与性能工具，DBX `dbx_explain_query` 优先 |
 | `domain-modeling` | 本地化 | 1.1.0 | 模型 | — | 建立与打磨领域模型，维护 GLOSSARY.md 与 ADR；语言模块提供 Java/Python 术语与命名示例 |
